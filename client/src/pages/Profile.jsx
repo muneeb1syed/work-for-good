@@ -9,7 +9,7 @@ export default function Profile() {
   const [f, setF] = useState(() => ({
     name: me.name, headline: me.headline || '', city: me.city || '', linkedin_url: me.linkedin_url || '',
     community_work: me.community_work || '', skills: me.skills, can_mentor: me.can_mentor, wants_to_learn: me.wants_to_learn,
-    interests: me.interests, cadence: me.cadence, match_style: me.match_style, ramadan_goal: me.ramadan_goal,
+    interests: me.interests, cadence: me.cadence, match_style: me.match_style,
   }));
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState(null);
@@ -44,7 +44,6 @@ export default function Profile() {
           <select value={f.match_style} onChange={(e) => set('match_style', e.target.value)}>
             {MATCH_STYLES.map((s) => <option key={s.id} value={s.id}>{s.label}: {s.desc}</option>)}
           </select>
-          <label>30-day goal: {f.ramadan_goal} chats<input type="range" min={1} max={12} value={f.ramadan_goal} onChange={(e) => set('ramadan_goal', +e.target.value)} /></label>
           <h4>Skills</h4><ChipPicker value={f.skills} onChange={(v) => set('skills', v)} suggestions={SKILL_SUGGESTIONS.slice(0, 12)} />
           <h4>Can mentor in</h4><ChipPicker value={f.can_mentor} onChange={(v) => set('can_mentor', v)} suggestions={[]} />
           <h4>Want to learn</h4><ChipPicker value={f.wants_to_learn} onChange={(v) => set('wants_to_learn', v)} suggestions={[]} />

@@ -1,4 +1,4 @@
-// Gamification: streaks, 30-day goal progress and badges, all derived from
+// Gamification: streaks, points and badges, all derived from
 // completed coffee chats so there's no extra state to keep in sync.
 import { q } from './db.js';
 import { periodKey } from './matching.js';
@@ -14,8 +14,6 @@ export async function statsFor(user) {
     [user.id]
   );
   const total = done.length;
-  const since30 = Date.now() - 30 * DAY;
-  const last30 = done.filter((m) => new Date(m.completed_at).getTime() >= since30).length;
 
   // Streak: consecutive periods (by the user's cadence) with at least one completed chat.
   const cadence = user.cadence || 'weekly';
@@ -48,6 +46,11 @@ export async function statsFor(user) {
   }
   const reflections = await q('SELECT count(*)::int AS n FROM reflections WHERE user_id = $1', [user.id]);
   const gave = await q('SELECT count(*)::int AS n FROM need_interest WHERE user_id = $1', [user.id]);
+  const [ram] = await q(
+    `SELECT count(*) FILTER (WHERE mentee_id = $1)::int AS mentee, count(*) FILTER (WHERE mentor_id = $1)::int AS mentor
+       FROM ramadan_mentorships WHERE status = 'active' AND (mentee_id = $1 OR mentor_id = $1)`,
+    [user.id]
+  );
 
   const badges = [
     { id: 'first', icon: '☕', name: 'First Chat', desc: 'Completed your first coffee chat', earned: total >= 1 },
@@ -56,16 +59,16 @@ export async function statsFor(user) {
     { id: 'crossorg', icon: '🧭', name: 'Connector', desc: 'Chatted with someone from a different organization', earned: crossOrg },
     { id: 'reflect', icon: '📝', name: 'Reflective', desc: 'Wrote 3 chat reflections', earned: reflections[0].n >= 3 },
     { id: 'giver', icon: '🤲', name: 'Gave Back', desc: 'Raised your hand for an organization need', earned: gave[0].n >= 1 },
-    { id: 'ten', icon: '🌙', name: 'Ten Connections', desc: 'Completed 10 coffee chats', earned: total >= 10 },
+    { id: 'ten', icon: '🌟', name: 'Ten Connections', desc: 'Completed 10 coffee chats', earned: total >= 10 },
+    { id: 'accountable', icon: '🌙', name: 'Accountable', desc: 'Set up a Ramadan mentor and goals for the month', earned: ram.mentee >= 1 },
+    { id: 'mentor', icon: '🏮', name: 'Ramadan Mentor', desc: 'Agreed to mentor someone through Ramadan', earned: ram.mentor >= 1 },
   ];
 
   return {
     total,
-    last30,
-    goal: user.ramadan_goal || 4,
     streak,
     cadence,
     badges,
-    points: total * 10 + reflections[0].n * 5 + gave[0].n * 5 + streak * 5,
+    points: total * 10 + reflections[0].n * 5 + gave[0].n * 5 + streak * 5 + (ram.mentee + ram.mentor) * 15,
   };
 }

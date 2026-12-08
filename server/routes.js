@@ -5,6 +5,7 @@ import { q, one } from './db.js';
 import { currentMatch, loadProfile, scorePair, periodLabel } from './matching.js';
 import { statsFor } from './stats.js';
 import { createDemoUser } from './seed.js';
+import { mountRamadan, mentorshipFor, mentorshipView, currentWeek, RAMADAN_YEAR } from './ramadan.js';
 
 export const api = express.Router();
 const COOKIE = 'wfg_session';
@@ -141,9 +142,6 @@ async function updateProfile(userId, body) {
   if ('match_style' in body && ['balanced', 'similar', 'learn', 'mentor', 'interests', 'random'].includes(body.match_style)) {
     vals.push(body.match_style); sets.push(`match_style = $${vals.length}`);
   }
-  if ('ramadan_goal' in body) {
-    vals.push(Math.max(1, Math.min(30, parseInt(body.ramadan_goal, 10) || 4))); sets.push(`ramadan_goal = $${vals.length}`);
-  }
   if (!sets.length) return;
   vals.push(userId);
   await q(`UPDATE users SET ${sets.join(', ')} WHERE id = $${vals.length}`, vals);
@@ -271,10 +269,20 @@ async function leaderboard() {
   );
 }
 
+async function ramadanSummary(userId) {
+  const mine = await mentorshipFor(userId);
+  const asks = await q(
+    `SELECT r.id, u.name AS mentee_name FROM ramadan_mentorships r JOIN users u ON u.id = r.mentee_id
+      WHERE r.ramadan_year = $1 AND r.mentor_id = $2 AND r.status = 'requested'`,
+    [RAMADAN_YEAR, userId]
+  );
+  return { current_week: currentWeek(), mine: mine ? await mentorshipView(mine) : null, asks };
+}
+
 // ---------- home / matches ----------
 api.get('/home', requireAuth, wrap(async (req, res) => {
   const me = await loadProfile(req.userId);
-  const { match, period_key, exhausted } = await currentMatch(req.userId);
+  const { match, period_key } = await currentMatch(req.userId);
   const stats = await statsFor(me);
   const upcoming = await q(
     `SELECT * FROM matches WHERE (user_a = $1 OR user_b = $1) AND status IN ('accepted','scheduled')
@@ -287,13 +295,13 @@ api.get('/home', requireAuth, wrap(async (req, res) => {
   );
   res.json({
     match: match ? await matchView(match, req.userId) : null,
-    exhausted: !!exhausted,
     period_key,
     period_label: periodLabel(me.cadence),
     stats,
     upcoming: await Promise.all(upcoming.filter((u) => !match || u.id !== match.id).map((m) => matchView(m, req.userId))),
     incoming: await Promise.all(incoming.map((m) => matchView(m, req.userId))),
     leaderboard: await leaderboard(),
+    ramadan: await ramadanSummary(req.userId),
   });
 }));
 
@@ -339,9 +347,14 @@ api.post('/matches/:id/accept', requireAuth, wrap(async (req, res) => {
   res.json(await matchView(await one('SELECT * FROM matches WHERE id=$1', [m.id]), req.userId));
 }));
 
-api.post('/matches/:id/skip', requireAuth, wrap(async (req, res) => {
+// Weekly matches can't be skipped or swapped. The only thing you can turn down
+// is a direct chat request someone else sent you.
+api.post('/matches/:id/decline', requireAuth, wrap(async (req, res) => {
   const m = await myMatch(req, res); if (!m) return;
-  await q(`UPDATE matches SET status = 'skipped' WHERE id = $1 AND status IN ('suggested','accepted')`, [m.id]);
+  if (m.source !== 'request' || m.user_b !== req.userId || m.status !== 'suggested') {
+    return res.status(400).json({ error: "Weekly matches can't be skipped" });
+  }
+  await q(`UPDATE matches SET status = 'skipped' WHERE id = $1`, [m.id]);
   res.json({ ok: true });
 }));
 
@@ -470,6 +483,8 @@ api.post('/needs/:id/interest', requireAuth, wrap(async (req, res) => {
   else await q('INSERT INTO need_interest (need_id, user_id) VALUES ($1,$2) ON CONFLICT DO NOTHING', [req.params.id, req.userId]);
   res.json({ interested: !existing });
 }));
+
+mountRamadan(api, { requireAuth, wrap, str, cleanList });
 
 // ---------- meta ----------
 api.get('/meta', wrap(async (req, res) => {

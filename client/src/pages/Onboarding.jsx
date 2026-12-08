@@ -28,7 +28,6 @@ export default function Onboarding() {
     interests: me.interests || [],
     cadence: me.cadence || 'weekly',
     match_style: me.match_style || 'balanced',
-    ramadan_goal: me.ramadan_goal || 4,
     memberships: (() => {
       // Arrived from an organization's invite link? Start with that org.
       try {
@@ -128,11 +127,11 @@ export default function Onboarding() {
                   </button>
                 ))}
               </div>
-              <h4>Your goal: chats in the next 30 days</h4>
-              <div className="goal-row">
-                <input type="range" min={1} max={12} value={form.ramadan_goal} onChange={(e) => set('ramadan_goal', +e.target.value)} />
-                <strong>{form.ramadan_goal} chats</strong>
+              <div className="card ramadan-mentor-card onboard-note">
+                <strong>🌙 Coming up: your Ramadan accountability mentor</strong>
+                <p className="small">Before Ramadan you’ll pick one mentor, set up to three goals together and check in weekly through the month. It’s a one-time program. You’ll find it on your home page.</p>
               </div>
+              <p className="muted small">Each match is set for the round: no skipping or rerolling, so show up for the person you’re given.</p>
               <p className="muted small">You can change all of this later from your profile.</p>
             </>
           )}

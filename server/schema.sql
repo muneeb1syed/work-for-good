@@ -87,3 +87,33 @@ CREATE TABLE IF NOT EXISTS need_interest (
   created_at TIMESTAMPTZ DEFAULT now(),
   PRIMARY KEY (need_id, user_id)
 );
+
+-- Ramadan accountability mentor: a one-time program. Each person picks ONE
+-- mentor for the month of Ramadan; together they set goals and check in weekly.
+CREATE TABLE IF NOT EXISTS ramadan_mentorships (
+  id SERIAL PRIMARY KEY,
+  ramadan_year INT NOT NULL,                -- Hijri year, e.g. 1448
+  mentee_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  mentor_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  status TEXT NOT NULL DEFAULT 'requested', -- requested | active | declined
+  goals TEXT[] DEFAULT '{}',
+  message TEXT,
+  created_at TIMESTAMPTZ DEFAULT now(),
+  accepted_at TIMESTAMPTZ
+);
+-- "One mentor per Ramadan" is enforced in server/ramadan.js rather than with a
+-- unique index, because each demo copy re-creates a sample request to Sara.
+DROP INDEX IF EXISTS one_ramadan_mentor;
+CREATE INDEX IF NOT EXISTS ramadan_mentee ON ramadan_mentorships (ramadan_year, mentee_id);
+CREATE INDEX IF NOT EXISTS ramadan_mentor ON ramadan_mentorships (ramadan_year, mentor_id);
+
+CREATE TABLE IF NOT EXISTS ramadan_checkins (
+  id SERIAL PRIMARY KEY,
+  mentorship_id INT NOT NULL REFERENCES ramadan_mentorships(id) ON DELETE CASCADE,
+  week INT NOT NULL,                        -- 0 = kickoff before Ramadan, 1-4 = weeks of Ramadan
+  author_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  note TEXT,
+  goal_status TEXT[] DEFAULT '{}',          -- per goal: on_track | behind | done (mentee only)
+  created_at TIMESTAMPTZ DEFAULT now(),
+  UNIQUE (mentorship_id, week, author_id)
+);

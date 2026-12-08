@@ -162,20 +162,16 @@ export async function suggestFor(me) {
 }
 
 // Get (or create) this period's suggested match for a user.
+// The match is fixed for the period: it can't be skipped or swapped for someone else.
 export async function currentMatch(userId) {
   const me = await loadProfile(userId);
   const key = periodKey(me.cadence);
   let m = await one(
-    `SELECT * FROM matches WHERE source = 'suggested' AND period_key = $1 AND user_a = $2 AND status <> 'skipped'
+    `SELECT * FROM matches WHERE source = 'suggested' AND period_key = $1 AND user_a = $2
       ORDER BY id DESC LIMIT 1`,
     [key, userId]
   );
   if (!m) {
-    const skipped = await one(
-      `SELECT count(*)::int AS n FROM matches WHERE source='suggested' AND period_key=$1 AND user_a=$2 AND status='skipped'`,
-      [key, userId]
-    );
-    if (skipped.n >= 3) return { match: null, period_key: key, exhausted: true };
     const s = await suggestFor(me);
     if (!s) return { match: null, period_key: key };
     m = await one(

@@ -11,7 +11,9 @@ const STATUS = {
 };
 
 // One coffee chat: the person, why you were matched, and the next action.
-export default function MatchCard({ match, onChange, featured, onSkip }) {
+// A suggested weekly match can only be accepted: there is no skip or swap.
+// The one thing you can turn down is a direct request someone sent you.
+export default function MatchCard({ match, onChange, featured }) {
   const [mode, setMode] = useState(null); // schedule | done
   const [when, setWhen] = useState(defaultWhen());
   const [link, setLink] = useState(match.meeting_link || '');
@@ -106,7 +108,7 @@ export default function MatchCard({ match, onChange, featured, onSkip }) {
           {match.status === 'suggested' && (
             <>
               <button className="btn" disabled={busy} onClick={() => act('accept')}>{incoming ? 'Accept' : 'I’m in, let’s chat'}</button>
-              {onSkip && <button className="btn ghost" disabled={busy} onClick={onSkip}>{incoming ? 'Not now' : 'Suggest someone else'}</button>}
+              {incoming && <button className="btn ghost" disabled={busy} onClick={() => act('decline')}>Not now</button>}
             </>
           )}
           {match.status === 'accepted' && (

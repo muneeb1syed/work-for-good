@@ -13,6 +13,7 @@ import Org from './pages/Org.jsx';
 import GiveBack from './pages/GiveBack.jsx';
 import Profile from './pages/Profile.jsx';
 import Join from './pages/Join.jsx';
+import Ramadan from './pages/Ramadan.jsx';
 
 const MeCtx = createContext(null);
 export const useMe = () => useContext(MeCtx);
@@ -39,6 +40,7 @@ export default function App() {
         <Route path="/network" element={<Gate><Network /></Gate>} />
         <Route path="/people/:id" element={<Gate><Person /></Gate>} />
         <Route path="/orgs/:id" element={<Gate><Org /></Gate>} />
+        <Route path="/ramadan" element={<Gate><Ramadan /></Gate>} />
         <Route path="/give" element={<Gate><GiveBack /></Gate>} />
         <Route path="/profile" element={<Gate><Profile /></Gate>} />
         <Route path="*" element={<Navigate to="/" />} />
@@ -68,6 +70,7 @@ function Shell({ children }) {
   const links = [
     ['/home', 'Home', '🏠'],
     ['/chats', 'Coffee chats', '☕'],
+    ['/ramadan', 'Ramadan mentor', '🌙'],
     ['/network', 'Network', '🧭'],
     ['/give', 'Give back', '🤲'],
   ];

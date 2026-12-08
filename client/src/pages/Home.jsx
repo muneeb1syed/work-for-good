@@ -18,14 +18,8 @@ export default function Home() {
 
   if (error) return <ErrorNote error={error} />;
   if (!data) return <Loading />;
-  const { match, stats, upcoming, incoming, leaderboard = [] } = data;
+  const { match, stats, upcoming, incoming, leaderboard = [], ramadan } = data;
   const daysToRamadan = Math.ceil((RAMADAN_START - Date.now()) / 86400000);
-  const pct = Math.min(100, Math.round((stats.last30 / stats.goal) * 100));
-
-  const skip = async (m) => {
-    await api(`/matches/${m.id}/skip`, { method: 'POST' });
-    load();
-  };
 
   return (
     <div className="home">
@@ -47,19 +41,17 @@ export default function Home() {
       <div className="home-grid">
         <div className="home-main">
           {match ? (
-            <MatchCard match={match} featured={data.period_label} onChange={load} onSkip={() => skip(match)} />
+            <MatchCard match={match} featured={data.period_label} onChange={load} />
           ) : (
             <div className="card empty">
-              {data.exhausted
-                ? <p>That’s all the suggestions for {data.period_label}. Browse the <Link to="/network">network</Link> to pick someone yourself.</p>
-                : <p>No new match right now. You’ve met everyone available this round, mashaAllah! Check the <Link to="/network">network</Link>.</p>}
+              <p>No new match right now. You’ve met everyone available this round, mashaAllah! Check the <Link to="/network">network</Link>.</p>
             </div>
           )}
 
           {incoming.length > 0 && (
             <section>
               <h3 className="section-title">Chat requests</h3>
-              {incoming.map((m) => <MatchCard key={m.id} match={m} onChange={load} onSkip={() => skip(m)} />)}
+              {incoming.map((m) => <MatchCard key={m.id} match={m} onChange={load} />)}
             </section>
           )}
 
@@ -72,6 +64,8 @@ export default function Home() {
         </div>
 
         <aside className="home-side">
+          <RamadanMentorCard ramadan={ramadan} />
+
           {daysToRamadan > 0 && (
             <div className="card ramadan-card">
               <span className="moon">🌙</span>
@@ -89,11 +83,6 @@ export default function Home() {
                 <span>{stats.cadence === 'monthly' ? 'month' : stats.cadence === 'biweekly' ? 'two-week' : 'week'} streak</span>
               </div>
               <div className="points"><strong>{stats.points}</strong><span>points</span></div>
-            </div>
-            <div className="goal">
-              <div className="row between"><span>30-day goal</span><strong>{stats.last30} / {stats.goal} chats</strong></div>
-              <div className="bar"><span style={{ width: `${pct}%` }} /></div>
-              <p className="muted small">{stats.last30 >= stats.goal ? 'Goal reached. Alhamdulillah!' : `${stats.goal - stats.last30} more to go.`}</p>
             </div>
           </div>
 
@@ -140,6 +129,38 @@ export default function Home() {
           </div>
         </aside>
       </div>
+    </div>
+  );
+}
+
+// The one-time Ramadan accountability mentor, at a glance.
+function RamadanMentorCard({ ramadan }) {
+  if (!ramadan) return null;
+  const { mine, asks = [], current_week } = ramadan;
+  if (current_week > 4 && !mine) return null;
+  const first = (n) => n.split(' ')[0];
+  return (
+    <div className="card ramadan-mentor-card">
+      <h4>🌙 Ramadan mentor</h4>
+      {!mine && (
+        <>
+          <p className="small">Pick one mentor to keep you accountable through Ramadan. You set up to three goals together and check in once a week. It’s a one-time program, just for this month.</p>
+          <Link to="/ramadan" className="btn small full">Choose my Ramadan mentor</Link>
+        </>
+      )}
+      {mine?.status === 'requested' && (
+        <p className="small">Waiting for <strong>{first(mine.mentor.name)}</strong> to say yes. <Link to="/ramadan">View request</Link></p>
+      )}
+      {mine?.status === 'active' && (
+        <>
+          <p className="small"><strong>{mine.mentor.name}</strong> is your mentor for Ramadan.</p>
+          <ul className="goal-list small">{mine.goals.map((g) => <li key={g}>{g}</li>)}</ul>
+          <Link to="/ramadan" className="btn ghost small full">{current_week === 0 ? 'Log your kickoff' : `Week ${Math.min(current_week, 4)} check-in`} →</Link>
+        </>
+      )}
+      {asks.length > 0 && (
+        <p className="small ask-note">🤝 {asks.map((a) => first(a.mentee_name)).join(', ')} asked you to be their Ramadan mentor. <Link to="/ramadan">Answer</Link></p>
+      )}
     </div>
   );
 }

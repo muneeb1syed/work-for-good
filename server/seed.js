@@ -158,8 +158,8 @@ export async function createDemoUser(email, passwordHash) {
   const byName = async (name) => (await one('SELECT id FROM users WHERE name = $1 AND is_demo = false ORDER BY id LIMIT 1', [name]))?.id;
   const demo = await one(
     `INSERT INTO users (email, password_hash, name, headline, linkedin_url, city, community_work, skills, interests,
-                        can_mentor, wants_to_learn, cadence, match_style, ramadan_goal, onboarded, is_demo)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'weekly','balanced',4,true,true) RETURNING id`,
+                        can_mentor, wants_to_learn, cadence, match_style, onboarded, is_demo)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'weekly','balanced',true,true) RETURNING id`,
     [
       email, passwordHash, 'Sara Malik', 'Marketing coordinator · YM Hartford volunteer', null, 'Hartford, CT',
       'Grew up at An-Noor Weekend School and taught the 2nd-grade class in college. Now helps run YM Hartford\'s Ramadan iftar series and its social media.',
@@ -195,6 +195,15 @@ export async function createDemoUser(email, passwordHash) {
   await q(
     `INSERT INTO matches (user_a, user_b, source, reason, status) VALUES ($1,$2,'request',$3,'suggested')`,
     [await byName('Daniyal Mirza'), demo.id, 'Daniyal is a teen teaching assistant at a weekend school, like you were. He wants to learn Career growth and Public speaking.']
+  );
+  // Sara hasn't picked her own Ramadan mentor yet (that's for the judge to try),
+  // but Noor has asked Sara to be hers, to show the mentor side.
+  await q(
+    `INSERT INTO ramadan_mentorships (ramadan_year, mentee_id, mentor_id, status, goals, message)
+     VALUES (1448,$1,$2,'requested',$3,$4)`,
+    [await byName('Noor Abdullah'), demo.id,
+      ['Read one juz of Quran every day', 'Help run 2 iftars at my MSA', 'Send 3 sponsor asks for our Eid event'],
+      'Salaam Sara! You made the iftar series look easy. Would you keep me honest this Ramadan? A 15-minute check-in each week is plenty.']
   );
   return demo;
 }
