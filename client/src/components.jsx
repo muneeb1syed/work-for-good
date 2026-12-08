@@ -71,9 +71,33 @@ export function OrgLine({ m, link = true }) {
     <>
       {m.role ? `${m.role}, ` : ''}<strong>{m.org_name}</strong>
       {m.status === 'alumni' ? <span className="tag alumni">Alum{m.since_year ? ` ${m.since_year}–${m.until_year || ''}` : ''}</span> : <span className="tag current">Current</span>}
+      {m.verified_via && <VerifiedMark m={m} />}
     </>
   );
   return <div className="org-line">{link ? <Link to={`/orgs/${m.org_id}`}>{label}</Link> : label}</div>;
+}
+
+export function VerifiedMark({ m }) {
+  const how = m.verified_via === 'email' ? 'Verified by an email on the organization’s domain'
+    : m.verified_by_name ? `Verified by ${m.verified_by_name}` : 'Verified by a fellow member';
+  return <span className="verified" title={how}>✓ Verified</span>;
+}
+
+// Affiliations as badges: one pill per organization, with Current/Alum and a Verified mark.
+export function AffiliationBadges({ memberships = [], children }) {
+  return (
+    <div className="affiliations">
+      {memberships.map((m) => (
+        <Link key={m.id ?? m.org_id} to={`/orgs/${m.org_id}`} className={`aff-badge ${m.verified_via ? 'is-verified' : ''}`}
+          title={[m.role, m.verified_via ? 'Verified' : 'Not verified yet'].filter(Boolean).join(' · ')}>
+          <span className="aff-name">{m.org_name}</span>
+          <span className={`aff-status ${m.status}`}>{m.status === 'alumni' ? 'Alum' : 'Current'}</span>
+          {m.verified_via && <span className="aff-check" aria-label="Verified">✓</span>}
+        </Link>
+      ))}
+      {children}
+    </div>
+  );
 }
 
 export function PersonCard({ p, children }) {
@@ -86,7 +110,7 @@ export function PersonCard({ p, children }) {
           <div className="muted">{p.headline}{p.city ? ` · ${p.city}` : ''}</div>
         </div>
       </div>
-      {(p.memberships || []).slice(0, 2).map((m) => <OrgLine key={m.id} m={m} />)}
+      {(p.memberships || []).length > 0 && <AffiliationBadges memberships={p.memberships.slice(0, 3)} />}
       {children}
     </div>
   );

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
 import { useMe } from '../App.jsx';
+import { Brand } from '../brand.jsx';
 import { ChipPicker, ErrorNote, Reminder, kindLabel } from '../components.jsx';
 import { REMINDERS, SKILL_SUGGESTIONS, INTEREST_SUGGESTIONS, MATCH_STYLES, CADENCES, ORG_KINDS } from '../content.js';
 
@@ -62,7 +63,7 @@ export default function Onboarding() {
   return (
     <div className="onboard">
       <div className="onboard-top">
-        <span className="brand"><span className="brand-mark">☕</span> Work for Good</span>
+        <Brand />
         <div className="progress">
           {STEPS.map((s, i) => <span key={s} className={i <= step ? 'on' : ''} title={s} />)}
         </div>

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api.js';
-import { Avatar, Chips, ErrorNote, Loading, OrgLine } from '../components.jsx';
+import { AffiliationBadges, Avatar, Chips, ErrorNote, Loading } from '../components.jsx';
 import { useMe } from '../App.jsx';
 
 export default function Person() {
@@ -24,6 +24,16 @@ export default function Person() {
     catch (e) { setError(e); setBusy(false); }
   };
 
+  // Their unverified affiliations at organizations where my own affiliation is verified.
+  const myVerified = new Set(me.memberships.filter((m) => m.verified_via).map((m) => m.org_id));
+  const canVouch = p.memberships.filter((m) => !m.verified_via && myVerified.has(m.org_id));
+  const vouch = async (orgId) => {
+    setBusy(true);
+    try { await api(`/orgs/${orgId}/verify/${p.id}`, { method: 'POST' }); setP(await api(`/people/${id}`)); }
+    catch (e) { setError(e); }
+    setBusy(false);
+  };
+
   const learnFromThem = (p.can_mentor || []).filter((s) => (me.wants_to_learn || []).some((w) => w.toLowerCase() === s.toLowerCase()));
   const helpThem = (p.wants_to_learn || []).filter((s) => (me.can_mentor || []).some((w) => w.toLowerCase() === s.toLowerCase()));
 
@@ -43,12 +53,27 @@ export default function Person() {
         </div>
       </div>
 
-      <div className="why"><span className="why-label">Why you two</span><p>{p.reason}</p></div>
+      <div className="why"><span className="why-label">Why you two should meet</span><p>{p.reason}</p></div>
 
       <div className="two-col">
         <div className="card">
-          <h4>Where they serve</h4>
-          {p.memberships.map((m) => <OrgLine key={m.id} m={m} />)}
+          <h4>Affiliations</h4>
+          <AffiliationBadges memberships={p.memberships} />
+          <ul className="role-list small">
+            {p.memberships.filter((m) => m.role).map((m) => (
+              <li key={m.id}>{m.role}, {m.org_name}{m.since_year ? ` (${m.since_year}${m.status === 'alumni' ? `–${m.until_year || ''}` : '–now'})` : ''}</li>
+            ))}
+          </ul>
+          {canVouch.length > 0 && (
+            <div className="vouch">
+              {canVouch.map((m) => (
+                <button key={m.org_id} className="btn ghost small" disabled={busy} onClick={() => vouch(m.org_id)}>
+                  ✓ Verify {p.name.split(' ')[0]} at {m.org_name}
+                </button>
+              ))}
+              <p className="muted small">You’re a verified member there, so you can vouch that {p.name.split(' ')[0]} really serves(d) with you.</p>
+            </div>
+          )}
           {p.community_work && <><h4>In the community</h4><p>{p.community_work}</p></>}
         </div>
         <div className="card">

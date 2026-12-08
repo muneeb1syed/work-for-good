@@ -117,3 +117,37 @@ CREATE TABLE IF NOT EXISTS ramadan_checkins (
   created_at TIMESTAMPTZ DEFAULT now(),
   UNIQUE (mentorship_id, week, author_id)
 );
+
+-- Was this match's "why you two should meet" written by Claude (true) or the template?
+ALTER TABLE matches ADD COLUMN IF NOT EXISTS reason_ai BOOLEAN DEFAULT false;
+
+-- Affiliations: anyone can declare one and it shows right away. It becomes
+-- "Verified" when a verified member of the same organization vouches for it
+-- (peer), or when the person signs in with an email on the organization's
+-- domain (email). No admin approval.
+ALTER TABLE orgs ADD COLUMN IF NOT EXISTS email_domain TEXT;
+ALTER TABLE memberships ADD COLUMN IF NOT EXISTS verified_via TEXT;   -- peer | email | NULL
+ALTER TABLE memberships ADD COLUMN IF NOT EXISTS verified_by INT REFERENCES users(id) ON DELETE SET NULL;
+ALTER TABLE memberships ADD COLUMN IF NOT EXISTS verified_at TIMESTAMPTZ;
+
+-- Sign-in: a personal Google login first; LinkedIn or a work Google login can
+-- be added later. Password logins remain for the demo account.
+ALTER TABLE users ALTER COLUMN password_hash DROP NOT NULL;
+CREATE TABLE IF NOT EXISTS user_logins (
+  id SERIAL PRIMARY KEY,
+  user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  provider TEXT NOT NULL,          -- google | linkedin
+  subject TEXT NOT NULL,           -- the provider's stable user id
+  email TEXT,
+  kind TEXT DEFAULT 'personal',    -- personal | work
+  created_at TIMESTAMPTZ DEFAULT now(),
+  UNIQUE (provider, subject)
+);
+
+-- Vouches made from a demo copy stay private to it, so judges don't change the
+-- shared sample network for each other. Deleted with the demo copy.
+CREATE TABLE IF NOT EXISTS demo_vouches (
+  demo_user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  membership_id INT NOT NULL REFERENCES memberships(id) ON DELETE CASCADE,
+  PRIMARY KEY (demo_user_id, membership_id)
+);

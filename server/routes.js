@@ -5,6 +5,8 @@ import { q, one } from './db.js';
 import { currentMatch, loadProfile, scorePair, periodLabel } from './matching.js';
 import { statsFor } from './stats.js';
 import { createDemoUser } from './seed.js';
+import { writeReason } from './ai.js';
+import { mountAuth, verifyByEmailDomains } from './auth.js';
 import { mountRamadan, mentorshipFor, mentorshipView, currentWeek, RAMADAN_YEAR } from './ramadan.js';
 
 export const api = express.Router();
@@ -25,8 +27,10 @@ function publicUser(u) {
 async function memberships(userIds) {
   if (!userIds.length) return [];
   return q(
-    `SELECT m.*, o.name AS org_name, o.kind, o.city AS org_city, o.state AS org_state, o.network
-       FROM memberships m JOIN orgs o ON o.id = m.org_id WHERE m.user_id = ANY($1::int[])
+    `SELECT m.*, o.name AS org_name, o.kind, o.city AS org_city, o.state AS org_state, o.network,
+            v.name AS verified_by_name
+       FROM memberships m JOIN orgs o ON o.id = m.org_id LEFT JOIN users v ON v.id = m.verified_by
+      WHERE m.user_id = ANY($1::int[])
       ORDER BY m.status, o.name`,
     [userIds]
   );
@@ -35,6 +39,17 @@ async function memberships(userIds) {
 async function withMemberships(users) {
   const mems = await memberships(users.map((u) => u.id));
   return users.map((u) => ({ ...publicUser(u), memberships: mems.filter((m) => m.user_id === u.id) }));
+}
+
+// A demo copy sees its own private vouches as verified (see demo_vouches in schema.sql).
+async function demoVouchedIds(userId) {
+  const rows = await q('SELECT membership_id FROM demo_vouches WHERE demo_user_id = $1', [userId]);
+  return new Set(rows.map((r) => r.membership_id));
+}
+function applyDemoVouches(mems, vouched, meName) {
+  for (const m of mems) {
+    if (!m.verified_via && vouched.has(m.id)) Object.assign(m, { verified_via: 'peer', verified_by_name: meName });
+  }
 }
 
 async function startSession(res, userId) {
@@ -59,6 +74,12 @@ async function auth(req, res, next) {
   next();
 }
 const requireAuth = wrap(auth);
+
+async function sessionUserId(req) {
+  const token = req.cookies?.[COOKIE];
+  if (!token) return null;
+  return (await one('SELECT user_id FROM sessions WHERE token = $1', [token]))?.user_id || null;
+}
 
 async function matchView(m, meId) {
   const otherId = m.user_a === meId ? m.user_b : m.user_a;
@@ -88,6 +109,7 @@ api.post('/auth/signup', wrap(async (req, res) => {
 api.post('/auth/login', wrap(async (req, res) => {
   const email = str(req.body.email, 120)?.toLowerCase();
   const u = email && (await one('SELECT * FROM users WHERE email = $1', [email]));
+  if (u && !u.password_hash) return res.status(401).json({ error: 'This account signs in with Google or LinkedIn' });
   if (!u || !(await bcrypt.compare(String(req.body.password || ''), u.password_hash))) {
     return res.status(401).json({ error: 'Wrong email or password' });
   }
@@ -163,6 +185,7 @@ async function joinOrg(userId, orgId, body) {
        since_year = EXCLUDED.since_year, until_year = EXCLUDED.until_year`,
     [userId, orgId, str(body.role, 80), status, since, until]
   );
+  await verifyByEmailDomains(userId);
 }
 
 api.post('/me/onboard', requireAuth, wrap(async (req, res) => {
@@ -181,17 +204,22 @@ api.post('/me/onboard', requireAuth, wrap(async (req, res) => {
 }));
 
 // ---------- orgs ----------
+const cleanDomain = (d) => {
+  const v = String(d || '').trim().toLowerCase().replace(/^@/, '').replace(/^https?:\/\//, '').split('/')[0];
+  return /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(v) ? v : null;
+};
 const ORG_KINDS = ['chapter', 'national_team', 'sunday_school', 'msa', 'relief', 'masjid'];
 
 async function createOrg(o) {
   const name = str(o.name, 120);
   if (!name) throw Object.assign(new Error('Organization name is required'), { status: 400 });
   const kind = ORG_KINDS.includes(o.kind) ? o.kind : 'masjid';
+  const domain = cleanDomain(o.email_domain);
   const code = crypto.randomBytes(3).toString('hex').toUpperCase();
   return one(
-    `INSERT INTO orgs (name, kind, network, city, state, blurb, invite_code)
-     VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *`,
-    [name, kind, str(o.network, 80), str(o.city, 80), str(o.state, 40), str(o.blurb, 400), code]
+    `INSERT INTO orgs (name, kind, network, city, state, blurb, invite_code, email_domain)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *`,
+    [name, kind, str(o.network, 80), str(o.city, 80), str(o.state, 40), str(o.blurb, 400), code, domain]
   );
 }
 
@@ -213,15 +241,24 @@ api.post('/orgs', requireAuth, wrap(async (req, res) => {
 }));
 
 api.get('/orgs/:id', requireAuth, wrap(async (req, res) => {
-  const org = await one('SELECT id, name, kind, network, city, state, blurb FROM orgs WHERE id = $1', [req.params.id]);
+  const org = await one('SELECT id, name, kind, network, city, state, blurb, email_domain FROM orgs WHERE id = $1', [req.params.id]);
   if (!org) return res.status(404).json({ error: 'Not found' });
   const members = await q(
-    `SELECT u.*, m.role, m.status AS member_status, m.since_year, m.until_year
-       FROM memberships m JOIN users u ON u.id = m.user_id
+    `SELECT u.*, m.role, m.status AS member_status, m.since_year, m.until_year, m.verified_via, vb.name AS verified_by_name
+       FROM memberships m JOIN users u ON u.id = m.user_id LEFT JOIN users vb ON vb.id = m.verified_by
       WHERE m.org_id = $1 AND (u.is_demo = false OR u.id = $2) ORDER BY u.name`,
     [org.id, req.userId]
   );
   const people = await withMemberships(members);
+  const viewer = await one('SELECT name, is_demo FROM users WHERE id = $1', [req.userId]);
+  if (viewer.is_demo) {
+    const vouched = await demoVouchedIds(req.userId);
+    const memIds = await q('SELECT id, user_id FROM memberships WHERE org_id = $1', [org.id]);
+    for (const m of members) {
+      const mid = memIds.find((x) => x.user_id === m.id)?.id;
+      if (!m.verified_via && vouched.has(mid)) Object.assign(m, { verified_via: 'peer', verified_by_name: viewer.name });
+    }
+  }
   const needs = await q('SELECT * FROM needs WHERE org_id = $1 ORDER BY created_at DESC', [org.id]);
   const sameKind = await q(
     `SELECT o.id, o.name, o.city, o.state, count(m.id)::int AS people
@@ -234,7 +271,8 @@ api.get('/orgs/:id', requireAuth, wrap(async (req, res) => {
     org,
     current: people.filter((p, i) => members[i].member_status === 'current'),
     alumni: people.filter((p, i) => members[i].member_status === 'alumni'),
-    roles: Object.fromEntries(members.map((m) => [m.id, { role: m.role, since_year: m.since_year, until_year: m.until_year }])),
+    roles: Object.fromEntries(members.map((m) => [m.id, { role: m.role, since_year: m.since_year, until_year: m.until_year, verified_via: m.verified_via, verified_by_name: m.verified_by_name }])),
+    can_verify: !!mine?.verified_via,
     needs,
     similar: sameKind,
     my_membership: mine,
@@ -247,6 +285,34 @@ api.post('/orgs/:id/join', requireAuth, wrap(async (req, res) => {
   if (!org) return res.status(404).json({ error: 'Not found' });
   await joinOrg(req.userId, org.id, req.body || {});
   res.json({ ok: true });
+}));
+
+// A member whose own affiliation is verified can verify another member's. No admin needed.
+api.post('/orgs/:id/verify/:userId', requireAuth, wrap(async (req, res) => {
+  const orgId = parseInt(req.params.id, 10);
+  const targetId = parseInt(req.params.userId, 10);
+  if (targetId === req.userId) return res.status(400).json({ error: 'Ask another verified member to verify you' });
+  const mine = await one('SELECT verified_via FROM memberships WHERE user_id = $1 AND org_id = $2', [req.userId, orgId]);
+  if (!mine?.verified_via) return res.status(403).json({ error: 'Only members whose own affiliation is verified can verify others' });
+  const theirs = await one('SELECT id, verified_via FROM memberships WHERE user_id = $1 AND org_id = $2', [targetId, orgId]);
+  if (!theirs) return res.status(404).json({ error: 'They have not added this organization' });
+  const me = await one('SELECT is_demo FROM users WHERE id = $1', [req.userId]);
+  if (me.is_demo) {
+    await q('INSERT INTO demo_vouches (demo_user_id, membership_id) VALUES ($1,$2) ON CONFLICT DO NOTHING', [req.userId, theirs.id]);
+  } else if (!theirs.verified_via) {
+    await q("UPDATE memberships SET verified_via = 'peer', verified_by = $2, verified_at = now() WHERE id = $1", [theirs.id, req.userId]);
+  }
+  res.json({ ok: true });
+}));
+
+// Verified members can set the email domain that auto-verifies new members (e.g. youngmuslims.com).
+api.put('/orgs/:id/domain', requireAuth, wrap(async (req, res) => {
+  const mine = await one('SELECT verified_via FROM memberships WHERE user_id = $1 AND org_id = $2', [req.userId, req.params.id]);
+  if (!mine?.verified_via) return res.status(403).json({ error: 'Only verified members can set the email domain' });
+  const domain = req.body.email_domain ? cleanDomain(req.body.email_domain) : null;
+  if (req.body.email_domain && !domain) return res.status(400).json({ error: 'Enter a domain like example.org' });
+  await q('UPDATE orgs SET email_domain = $2 WHERE id = $1', [req.params.id, domain]);
+  res.json({ email_domain: domain });
 }));
 
 // Public: who is this invite link for?
@@ -388,10 +454,11 @@ api.post('/matches/request', requireAuth, wrap(async (req, res) => {
   const me = await loadProfile(req.userId);
   const them = await loadProfile(otherId);
   if (!them) return res.status(404).json({ error: 'Not found' });
-  const { reason } = scorePair(me, them, me.match_style);
+  const { reason: template } = scorePair(me, them, me.match_style);
+  const { reason, ai } = await writeReason(me, them, template);
   const m = await one(
-    `INSERT INTO matches (user_a, user_b, source, reason, status) VALUES ($1,$2,'request',$3,'accepted') RETURNING *`,
-    [req.userId, otherId, reason]
+    `INSERT INTO matches (user_a, user_b, source, reason, reason_ai, status) VALUES ($1,$2,'request',$3,$4,'accepted') RETURNING *`,
+    [req.userId, otherId, reason, ai]
   );
   res.json(await matchView(m, req.userId));
 }));
@@ -433,6 +500,7 @@ api.get('/people/:id', requireAuth, wrap(async (req, res) => {
   if (!u) return res.status(404).json({ error: 'Not found' });
   const [p] = await withMemberships([u]);
   const me = await loadProfile(req.userId);
+  if (me.is_demo) applyDemoVouches(p.memberships, await demoVouchedIds(req.userId), me.name);
   const { reason } = scorePair(me, { ...p }, 'balanced');
   const chats = await q(
     `SELECT id, status FROM matches WHERE ((user_a=$1 AND user_b=$2) OR (user_a=$2 AND user_b=$1)) AND status <> 'skipped'
@@ -485,6 +553,7 @@ api.post('/needs/:id/interest', requireAuth, wrap(async (req, res) => {
 }));
 
 mountRamadan(api, { requireAuth, wrap, str, cleanList });
+mountAuth(api, { wrap, requireAuth, startSession, sessionUserId });
 
 // ---------- meta ----------
 api.get('/meta', wrap(async (req, res) => {

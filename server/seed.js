@@ -83,7 +83,7 @@ export async function seedIfEmpty() {
 }
 
 export async function resetSeed() {
-  await q('TRUNCATE need_interest, needs, reflections, matches, sessions, memberships, users, orgs RESTART IDENTITY CASCADE');
+  await q('TRUNCATE demo_vouches, user_logins, ramadan_checkins, ramadan_mentorships, need_interest, needs, reflections, matches, sessions, memberships, users, orgs RESTART IDENTITY CASCADE');
   await seed();
 }
 
@@ -116,6 +116,24 @@ async function seed() {
         `INSERT INTO memberships (user_id, org_id, role, status, since_year, until_year) VALUES ($1,$2,$3,$4,$5,$6)`,
         [u.id, orgIds[orgKey], role, status, since || null, until || null]
       );
+    }
+  }
+
+  // Affiliation verification for the sample network. Young Muslims orgs use the
+  // youngmuslims.com domain, so a YM work login verifies them. In each org, the
+  // first sample member counts as verified before launch and vouches for most
+  // of the others; every third member is left unverified so there's someone to verify.
+  await q(`UPDATE orgs SET email_domain = 'youngmuslims.com' WHERE network = 'Young Muslims'`);
+  const orgRows = await q(`SELECT id, network FROM orgs`);
+  for (const o of orgRows) {
+    const mems = await q('SELECT id, user_id FROM memberships WHERE org_id = $1 ORDER BY id', [o.id]);
+    for (const [i, m] of mems.entries()) {
+      if (i === 0) {
+        await q(`UPDATE memberships SET verified_via = $2, verified_at = now() WHERE id = $1`,
+          [m.id, o.network === 'Young Muslims' ? 'email' : 'peer']);
+      } else if (i % 3 !== 2) {
+        await q(`UPDATE memberships SET verified_via = 'peer', verified_by = $2, verified_at = now() WHERE id = $1`, [m.id, mems[0].user_id]);
+      }
     }
   }
 
@@ -167,7 +185,12 @@ export async function createDemoUser(email, passwordHash) {
       ['Social media', 'Marketing'], ['Fundraising', 'Curriculum design', 'Leadership'],
     ]
   );
-  await q(`INSERT INTO memberships (user_id, org_id, role, status, since_year) VALUES ($1,$2,'Social media & iftar volunteer','current',2023)`, [demo.id, await orgId('YM Hartford Chapter')]);
+  // Sara's YM Hartford affiliation was verified by a fellow member; her An-Noor
+  // alumni affiliation is declared but not yet verified.
+  const hartford = await orgId('YM Hartford Chapter');
+  const voucher = await one(`SELECT user_id FROM memberships WHERE org_id = $1 AND verified_via IS NOT NULL ORDER BY id LIMIT 1`, [hartford]);
+  await q(`INSERT INTO memberships (user_id, org_id, role, status, since_year, verified_via, verified_by, verified_at)
+           VALUES ($1,$2,'Social media & iftar volunteer','current',2023,'peer',$3,now())`, [demo.id, hartford, voucher?.user_id || null]);
   await q(`INSERT INTO memberships (user_id, org_id, role, status, since_year, until_year) VALUES ($1,$2,'2nd-grade teacher','alumni',2016,2021)`, [demo.id, await orgId('Masjid An-Noor Weekend School')]);
 
   // Past chats so the demo shows a 3-week streak, badges and reflections.

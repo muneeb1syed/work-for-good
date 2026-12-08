@@ -51,7 +51,7 @@ export default function MatchCard({ match, onChange, featured }) {
 
       {match.reason && (
         <div className="why">
-          <span className="why-label">Why you two</span>
+          <span className="why-label">Why you two should meet{match.reason_ai && <span className="ai-tag" title="Written by Claude from both profiles">✨ AI</span>}</span>
           <p>{match.reason}</p>
         </div>
       )}

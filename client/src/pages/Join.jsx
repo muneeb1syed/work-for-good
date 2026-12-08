@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api.js';
 import { useMe } from '../App.jsx';
+import { Brand } from '../brand.jsx';
 import { ErrorNote, Loading, kindLabel } from '../components.jsx';
 
 export const INVITE_KEY = 'wfg_invite';
@@ -32,7 +33,7 @@ export default function Join() {
 
   return (
     <div className="auth-wrap">
-      <Link to="/" className="brand"><span className="brand-mark">☕</span> Work for Good</Link>
+      <Link to="/" className="auth-brand"><Brand /></Link>
       <div className="card auth-card">
         <p className="eyebrow">You’re invited</p>
         <h2>Join the {org.name} network</h2>

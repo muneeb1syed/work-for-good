@@ -1,6 +1,7 @@
 // Coffee-chat matching. Simple, explainable scoring: every suggestion comes
 // with a human-readable reason so people know why they were paired.
 import { q, one } from './db.js';
+import { writeReason } from './ai.js';
 
 const DAY = 24 * 60 * 60 * 1000;
 const EPOCH_MONDAY = Date.UTC(2026, 0, 5); // a Monday, anchors biweekly periods
@@ -163,7 +164,17 @@ export async function suggestFor(me) {
 
 // Get (or create) this period's suggested match for a user.
 // The match is fixed for the period: it can't be skipped or swapped for someone else.
-export async function currentMatch(userId) {
+// One in-flight lookup per user, so two quick page loads never create two matches
+// while the AI reason is being written.
+const inflight = new Map();
+export function currentMatch(userId) {
+  if (!inflight.has(userId)) {
+    inflight.set(userId, findOrCreateMatch(userId).finally(() => inflight.delete(userId)));
+  }
+  return inflight.get(userId);
+}
+
+async function findOrCreateMatch(userId) {
   const me = await loadProfile(userId);
   const key = periodKey(me.cadence);
   let m = await one(
@@ -174,10 +185,11 @@ export async function currentMatch(userId) {
   if (!m) {
     const s = await suggestFor(me);
     if (!s) return { match: null, period_key: key };
+    const { reason, ai } = await writeReason(me, s.user, s.reason);
     m = await one(
-      `INSERT INTO matches (user_a, user_b, period_key, source, reason, status)
-       VALUES ($1, $2, $3, 'suggested', $4, 'suggested') RETURNING *`,
-      [userId, s.user.id, key, s.reason]
+      `INSERT INTO matches (user_a, user_b, period_key, source, reason, reason_ai, status)
+       VALUES ($1, $2, $3, 'suggested', $4, $5, 'suggested') RETURNING *`,
+      [userId, s.user.id, key, reason, ai]
     );
   }
   return { match: m, period_key: key };

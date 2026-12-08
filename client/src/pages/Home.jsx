@@ -71,7 +71,7 @@ export default function Home() {
               <span className="moon">🌙</span>
               <div>
                 <strong>{daysToRamadan} days</strong> until Ramadan 1448 <span className="muted small">(expected around 8 Feb 2027)</span>
-                <p className="small">Every chat now is someone you can call when the iftars, food drives and Qiyam nights start.</p>
+                <p className="small">The whole year is preparation for Ramadan. Every chat now is someone you can call when the iftars, food drives and Qiyam nights start.</p>
               </div>
             </div>
           )}

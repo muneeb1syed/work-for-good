@@ -4,6 +4,7 @@ import { api } from '../api.js';
 import { useMe } from '../App.jsx';
 import { Reminder } from '../components.jsx';
 import { REMINDERS } from '../content.js';
+import { Brand, ShapeCluster } from '../brand.jsx';
 
 export default function Landing() {
   const { refresh } = useMe();
@@ -18,7 +19,7 @@ export default function Landing() {
   return (
     <div className="landing">
       <header className="landing-top">
-        <span className="brand"><span className="brand-mark">☕</span> Work for Good</span>
+        <Brand />
         <div className="row">
           <Link to="/login" className="btn ghost">Log in</Link>
           <Link to="/signup" className="btn">Join</Link>
@@ -26,24 +27,43 @@ export default function Landing() {
       </header>
 
       <section className="hero">
-        <p className="eyebrow">For people who already serve</p>
-        <h1>Ramadan brings volunteers together.<br /><em>Keep them together all year.</em></h1>
+        <ShapeCluster className="hero-shapes" />
+        <p className="eyebrow">For people who already serve, all year</p>
+        <h1>Spend the year preparing for Ramadan.<br /><em>Together, one coffee at a time.</em></h1>
         <p className="lead">
-          Every Ramadan, thousands of Muslims run iftars, food drives and Sunday-school classes. Then Eid comes and the
-          connections fade. Work for Good matches volunteers for a coffee chat each week, links them to the alumni of
-          their own organization and to people doing the same work elsewhere, and keeps the service going.
+          Work for Good connects Muslim volunteers with each other and with the alumni of their own chapters, Sunday schools and MSAs.
+          A coffee chat each week at the pace you choose, a board of volunteer roles that need your skills, and once a year,
+          a mentor who keeps you accountable through Ramadan.
         </p>
         <div className="row">
           <button className="btn big" onClick={tryDemo} disabled={busy}>{busy ? 'Opening…' : 'Try the demo'}</button>
-          <Link to="/signup" className="btn big ghost">Create an account</Link>
+          <Link to="/signup" className="btn big ghost">Join with Google</Link>
         </div>
         <p className="muted small">The demo signs you in as Sara, a YM Hartford volunteer, in a network of sample volunteers.</p>
       </section>
 
+      <section className="card ramadan-highlight">
+        <ShapeCluster />
+        <div className="rh-moon">🌙</div>
+        <div className="grow">
+          <p className="eyebrow">The highlight · Ramadan 1448, from about 8 Feb 2027</p>
+          <h2>Your Ramadan accountability mentor</h2>
+          <p>
+            Before Ramadan, pick <strong>one</strong> mentor from the network. Set up to three goals together (Quran, taraweeh,
+            iftars you’ll help run) and check in once a week through the month. It’s a one-time program, so it stays special.
+          </p>
+          <ul className="rh-steps">
+            <li><strong>Choose</strong> one mentor, ranked by who can help with what you want to grow in</li>
+            <li><strong>Kick off</strong> before Ramadan with your goals</li>
+            <li><strong>Check in</strong> weekly: on track, behind or done, plus a note from each of you</li>
+          </ul>
+        </div>
+      </section>
+
       <section className="how">
-        <div className="how-step"><span>1</span><h3>Tell us how you serve</h3><p>Your chapter, Sunday school, MSA or national team, current or alum, plus what you know and what you want to learn.</p></div>
-        <div className="how-step"><span>2</span><h3>Get a match each week</h3><p>A coffee chat suggestion at the pace you choose, with the reason you were paired: a mentor, a peer, an alum or a surprise.</p></div>
-        <div className="how-step"><span>3</span><h3>Grow the network</h3><p>Build streaks, meet your organization's alumni, and raise your hand when a chapter or school needs your skills.</p></div>
+        <div className="how-step"><span>1</span><h3>Tell us how you serve</h3><p>Your chapter, Sunday school, MSA or national team, current or alum. Affiliations show as badges and get verified by fellow members.</p></div>
+        <div className="how-step"><span>2</span><h3>Meet someone each week</h3><p>One coffee chat per round, with an AI-written note on why you two should meet. No skipping or rerolling: show up for the person you’re given.</p></div>
+        <div className="how-step"><span>3</span><h3>Give back</h3><p>Raise your hand for volunteer roles and projects that chapters, schools and national teams post on the Give back board.</p></div>
       </section>
 
       <section className="landing-reminder">
@@ -57,7 +77,7 @@ export default function Landing() {
       </section>
 
       <footer className="landing-foot muted small">
-        Built in a week for the BuildGood Ramadan Buildathon 2026 · Social Good track
+        Work for Good by Young Muslims · Built for the BuildGood Ramadan Buildathon 2026 · Social Good track
       </footer>
     </div>
   );

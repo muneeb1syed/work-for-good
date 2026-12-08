@@ -14,6 +14,7 @@ import GiveBack from './pages/GiveBack.jsx';
 import Profile from './pages/Profile.jsx';
 import Join from './pages/Join.jsx';
 import Ramadan from './pages/Ramadan.jsx';
+import { Brand } from './brand.jsx';
 
 const MeCtx = createContext(null);
 export const useMe = () => useContext(MeCtx);
@@ -77,7 +78,7 @@ function Shell({ children }) {
   return (
     <div className="shell">
       <header className="topbar">
-        <NavLink to="/home" className="brand"><span className="brand-mark">☕</span> Work for Good</NavLink>
+        <NavLink to="/home" className="brand"><Brand /></NavLink>
         <nav className="topnav">
           {links.map(([to, label]) => <NavLink key={to} to={to}>{label}</NavLink>)}
         </nav>

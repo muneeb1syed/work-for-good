@@ -2,11 +2,11 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api } from '../api.js';
 import { useMe } from '../App.jsx';
-import { Chips, ErrorNote, Loading, PersonCard, kindLabel } from '../components.jsx';
+import { Chips, ErrorNote, Loading, PersonCard, VerifiedMark, kindLabel } from '../components.jsx';
 
 export default function Org() {
   const { id } = useParams();
-  const { refresh } = useMe();
+  const { me, refresh } = useMe();
   const [d, setD] = useState(null);
   const [error, setError] = useState(null);
   const [join, setJoin] = useState(null);
@@ -24,6 +24,18 @@ export default function Org() {
   };
 
   const role = (p) => d.roles[p.id] || {};
+  const vouch = async (p) => {
+    try { await api(`/orgs/${id}/verify/${p.id}`, { method: 'POST' }); load(); } catch (e) { setError(e); }
+  };
+  // Verified mark, or a Verify button for verified members looking at someone unverified.
+  const Verify = ({ p }) => {
+    const r = role(p);
+    if (r.verified_via) return <VerifiedMark m={r} />;
+    if (d.can_verify && p.id !== me.id) {
+      return <button className="btn ghost small" onClick={() => vouch(p)}>✓ Verify {p.name.split(' ')[0]}</button>;
+    }
+    return <span className="muted small">Not verified yet</span>;
+  };
 
   return (
     <div>
@@ -52,6 +64,14 @@ export default function Org() {
 
       {d.invite_code && <InviteBox code={d.invite_code} name={org.name} />}
 
+      <TrustBox d={d} id={id} onChange={load} />
+
+      <p className="muted small">
+        Anyone can browse any organization here. Adding one to your profile shows right away; it gets a
+        <span className="verified"> ✓ Verified</span> mark when a verified member vouches for you
+        {org.email_domain ? <>, or when you sign in with an <strong>@{org.email_domain}</strong> email</> : ''}. No admin approval.
+      </p>
+
       {d.needs.length > 0 && (
         <section>
           <h3 className="section-title">Needs right now</h3>
@@ -72,6 +92,7 @@ export default function Org() {
           {d.current.map((p) => (
             <PersonCard key={p.id} p={{ ...p, memberships: [] }}>
               <p className="small"><strong>{role(p).role}</strong>{role(p).since_year ? ` · since ${role(p).since_year}` : ''}</p>
+              <Verify p={p} />
             </PersonCard>
           ))}
         </div>
@@ -85,6 +106,7 @@ export default function Org() {
               <PersonCard key={p.id} p={{ ...p, memberships: [] }}>
                 <p className="small"><strong>{role(p).role}</strong>{role(p).since_year ? ` · ${role(p).since_year}–${role(p).until_year || ''}` : ''}</p>
                 <p className="small muted">Now: {p.memberships.filter((m) => m.org_id !== org.id && m.status === 'current').map((m) => m.org_name).join(', ') || p.headline}</p>
+                <Verify p={p} />
               </PersonCard>
             ))}
           </div>
@@ -98,6 +120,45 @@ export default function Org() {
             {d.similar.map((o) => <Link key={o.id} to={`/orgs/${o.id}`} className="chip">{o.name}{o.city ? ` · ${o.city}` : ''}</Link>)}
           </div>
         </section>
+      )}
+    </div>
+  );
+}
+
+// For members: your own verification status and, once verified, the email domain setting.
+function TrustBox({ d, id, onChange }) {
+  const [domain, setDomain] = useState(d.org.email_domain || '');
+  const [error, setError] = useState(null);
+  const [saved, setSaved] = useState(false);
+  if (!d.my_membership) return null;
+  const save = async () => {
+    setError(null);
+    try { await api(`/orgs/${id}/domain`, { method: 'PUT', body: { email_domain: domain } }); setSaved(true); onChange(); }
+    catch (e) { setError(e); }
+  };
+  return (
+    <div className="card trust-box">
+      {d.can_verify ? (
+        <>
+          <h4><span className="verified">✓ Verified</span> You’re a verified member</h4>
+          <p className="small muted">You can verify other members below if you know they serve(d) here.</p>
+          <label className="small">Organization email domain <span className="muted">(people who sign in with it are verified automatically)</span>
+            <div className="row">
+              <span className="muted">@</span>
+              <input value={domain} onChange={(e) => { setSaved(false); setDomain(e.target.value); }} placeholder="example.org" />
+              <button className="btn ghost small" onClick={save}>{saved ? 'Saved ✓' : 'Save'}</button>
+            </div>
+          </label>
+          <ErrorNote error={error} />
+        </>
+      ) : (
+        <>
+          <h4>Your affiliation isn’t verified yet</h4>
+          <p className="small muted">
+            Ask a verified member here to vouch for you from your profile
+            {d.org.email_domain ? <>, or <Link to="/profile">link a work login</Link> with an @{d.org.email_domain} email</> : ''}.
+          </p>
+        </>
       )}
     </div>
   );
