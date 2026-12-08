@@ -91,7 +91,7 @@ export default function Org() {
 
       {d.similar.length > 0 && (
         <section>
-          <h3 className="section-title">Other {kindLabel(org.kind).toLowerCase()}s in the network</h3>
+          <h3 className="section-title">Similar organizations in the network</h3>
           <div className="row wrap">
             {d.similar.map((o) => <Link key={o.id} to={`/orgs/${o.id}`} className="chip">{o.name}{o.city ? ` · ${o.city}` : ''}</Link>)}
           </div>
