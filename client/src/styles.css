@@ -410,3 +410,41 @@ h1 { font-size: 1.6rem; line-height: 1.35; }
 .hero-shapes .sc-dot { fill: var(--jade); }
 .how-step:nth-child(2) span { background: var(--jade-soft); color: var(--jade); }
 .founder-tag { display: inline-block; font-size: 0.72rem; font-weight: 700; color: #fff; background: var(--primary); padding: 0.05rem 0.5rem; border-radius: 999px; margin-left: 0.35rem; white-space: nowrap; }
+
+/* ---------- Phone fixes (checked at 375 and 390 px) ---------- */
+h1, h2 { overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+  /* Background shapes stay at the edges so they never sit on text */
+  .sb-dot { top: auto; bottom: 140px; right: 18px; width: 18px; }
+  .sb-1 { top: -210px; right: -190px; }
+  /* Tap targets: at least 44px */
+  .btn, .btn.small { min-height: 44px; }
+  .me-link { display: inline-grid; place-items: center; min-width: 44px; min-height: 44px; }
+  .side-link { min-height: 44px; }
+  input, select, textarea { min-height: 44px; }
+  .bottomnav a { min-height: 52px; }
+  /* Network filters: one per row so the labels aren't cut off */
+  .filters { grid-template-columns: 1fr; }
+  /* Display headlines a touch smaller on phones */
+  h1 { font-size: 1.45rem; }
+  .hero h1 { font-size: 1.75rem; }
+  .landing-top .row { gap: 0.4rem; }
+  .landing-top .btn { white-space: nowrap; padding-left: 0.85rem; padding-right: 0.85rem; }
+  .brand-name { font-size: 0.86rem; }
+}
+@media (max-width: 380px) { .landing-top .brand-name { font-size: 0.8rem; } .landing-top .wfg-mark { width: 28px; height: 28px; } }
+.profile-hero .grow, .profile-hero p { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 640px) { .page button, .onboard button, .auth-wrap button { min-height: 44px; } }
+@media (max-width: 640px) {
+  .onboard-top { flex-wrap: wrap; gap: 0.6rem; }
+  .onboard-top .progress { flex: 1 1 100%; }
+  .onboard-top .progress span { flex: 1; width: auto; }
+}
+@media (max-width: 640px) {
+  .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; width: 100%; }
+  .seg button { padding-left: 0.4rem; padding-right: 0.4rem; white-space: nowrap; }
+}
+@media (max-width: 640px) {
+  .ramadan-highlight .shape-cluster { width: 190px; right: -80px; top: -60px; }
+  .ramadan-highlight .sc-ring { display: none; }
+}
