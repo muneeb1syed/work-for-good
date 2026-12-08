@@ -50,6 +50,8 @@ export default function Org() {
         )}
       </div>
 
+      {d.invite_code && <InviteBox code={d.invite_code} name={org.name} />}
+
       {d.needs.length > 0 && (
         <section>
           <h3 className="section-title">Needs right now</h3>
@@ -97,6 +99,24 @@ export default function Org() {
           </div>
         </section>
       )}
+    </div>
+  );
+}
+
+function InviteBox({ code, name }) {
+  const [copied, setCopied] = useState(false);
+  const link = `${window.location.origin}/join/${code}`;
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(link); setCopied(true); } catch { /* clipboard blocked */ }
+  };
+  return (
+    <div className="card invite-box">
+      <div className="grow">
+        <h4>Bring your alumni in</h4>
+        <p className="small muted">Share this link with people who serve, or once served, at {name}. They’ll land on this organization when they sign up.</p>
+        <code>{link}</code>
+      </div>
+      <button className="btn small" onClick={copy}>{copied ? 'Copied ✓' : 'Copy link'}</button>
     </div>
   );
 }

@@ -119,6 +119,26 @@ async function seed() {
     }
   }
 
+  // Some chat history between sample volunteers, so the network (and the
+  // "most connected" leaderboard) looks alive.
+  const pairs = [
+    ['Aisha Rahman', 'Rania Elsayed', 3], ['Fatima Khan', 'Layla Mansour', 5], ['Bilal Ahmed', 'Musa Jallow', 8],
+    ['Hamza Ali', 'Ahmed Farooq', 4], ['Noor Abdullah', 'Sumayyah Ibrahim', 10], ['Khadijah Morgan', 'Mariam Toure', 12],
+    ['Omar Siddiqui', 'Tariq Hassan', 2], ['Zainab Hussain', 'Amina Osman', 9], ['Junaid Sheikh', 'Aisha Rahman', 15],
+    ['Yusuf Patel', 'Hana Qureshi', 6], ['Elijah Brooks', 'Idris Coleman', 11], ['Hassan Raza', 'Fatima Khan', 18],
+    ['Safiya Bello', 'Hamza Ali', 20], ['Kareem Haddad', 'Daniyal Mirza', 7], ['Maryam Yusuf', 'Asma Wahid', 13],
+    ['Ibrahim Saleh', 'Musa Jallow', 22], ['Sana Javed', 'Bilal Ahmed', 16], ['Layla Mansour', 'Khadijah Morgan', 25],
+  ];
+  const idOf = (n) => ids[PEOPLE.findIndex((p) => p[0] === n)];
+  for (const [a, b, daysAgo] of pairs) {
+    const when = new Date(Date.now() - daysAgo * DAY).toISOString();
+    await q(
+      `INSERT INTO matches (user_a, user_b, source, reason, status, scheduled_at, completed_at, created_at)
+       VALUES ($1,$2,'suggested','Seeded history','done',$3,$3,$3)`,
+      [idOf(a), idOf(b), when]
+    );
+  }
+
   await createDemoUser(DEMO_EMAIL, await bcrypt.hash(DEMO_PASSWORD, 10));
 
   for (const [orgKey, title, desc, skills, commitment] of NEEDS) {

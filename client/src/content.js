@@ -82,3 +82,6 @@ export const CADENCES = [
   { id: 'biweekly', label: 'Every 2 weeks' },
   { id: 'monthly', label: 'Monthly' },
 ];
+
+// Ramadan 1448 is expected to begin around 8 February 2027 (subject to moon sighting).
+export const RAMADAN_START = new Date('2027-02-08T00:00:00').getTime();

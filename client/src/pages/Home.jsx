@@ -4,7 +4,7 @@ import { api } from '../api.js';
 import { useMe } from '../App.jsx';
 import MatchCard from '../MatchCard.jsx';
 import { ErrorNote, Loading, Reminder } from '../components.jsx';
-import { REMINDERS, reminderOfTheDay } from '../content.js';
+import { REMINDERS, reminderOfTheDay, RAMADAN_START } from '../content.js';
 
 export default function Home() {
   const { me } = useMe();
@@ -18,7 +18,8 @@ export default function Home() {
 
   if (error) return <ErrorNote error={error} />;
   if (!data) return <Loading />;
-  const { match, stats, upcoming, incoming } = data;
+  const { match, stats, upcoming, incoming, leaderboard = [] } = data;
+  const daysToRamadan = Math.ceil((RAMADAN_START - Date.now()) / 86400000);
   const pct = Math.min(100, Math.round((stats.last30 / stats.goal) * 100));
 
   const skip = async (m) => {
@@ -71,6 +72,15 @@ export default function Home() {
         </div>
 
         <aside className="home-side">
+          {daysToRamadan > 0 && (
+            <div className="card ramadan-card">
+              <span className="moon">🌙</span>
+              <div>
+                <strong>{daysToRamadan} days</strong> until Ramadan 1448 <span className="muted small">(expected around 8 Feb 2027)</span>
+                <p className="small">Every chat now is someone you can call when the iftars, food drives and Qiyam nights start.</p>
+              </div>
+            </div>
+          )}
           <div className="card stat-card">
             <div className="streak">
               <span className="flame">🔥</span>
@@ -98,6 +108,21 @@ export default function Home() {
               ))}
             </div>
           </div>
+
+          {leaderboard.length > 0 && (
+            <div className="card">
+              <h4>Most connected this month</h4>
+              <ol className="leaderboard">
+                {leaderboard.map((o, i) => (
+                  <li key={o.id}>
+                    <span className="rank">{['🥇', '🥈', '🥉'][i] || i + 1}</span>
+                    <Link to={`/orgs/${o.id}`}>{o.name}</Link>
+                    <span className="muted small">{o.chats} chats</span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
 
           <div className="card">
             <h4>Today’s reminder</h4>

@@ -244,3 +244,15 @@ input[type=range] { padding: 0; accent-color: var(--primary); }
   .match-head { flex-wrap: wrap; }
   .hero-actions { justify-items: start; }
 }
+
+/* extras */
+.ramadan-card { display: flex; gap: 0.8rem; align-items: flex-start; background: linear-gradient(160deg, #fffaf0, #fbf1dc); border-color: #efd9a8; }
+.ramadan-card .moon { font-size: 1.8rem; }
+.ramadan-card p { margin: 0.3rem 0 0; }
+.leaderboard { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.4rem; }
+.leaderboard li { display: grid; grid-template-columns: 1.8rem 1fr auto; align-items: center; gap: 0.4rem; font-size: 0.92rem; }
+.leaderboard a { color: var(--ink); text-decoration: none; }
+.leaderboard .rank { text-align: center; }
+.invite-box { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }
+.invite-box h4 { margin-top: 0; }
+.invite-box code { display: inline-block; background: #f4f1ea; padding: 0.3rem 0.6rem; border-radius: 8px; font-size: 0.85rem; word-break: break-all; }

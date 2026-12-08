@@ -12,6 +12,7 @@ import Person from './pages/Person.jsx';
 import Org from './pages/Org.jsx';
 import GiveBack from './pages/GiveBack.jsx';
 import Profile from './pages/Profile.jsx';
+import Join from './pages/Join.jsx';
 
 const MeCtx = createContext(null);
 export const useMe = () => useContext(MeCtx);
@@ -31,6 +32,7 @@ export default function App() {
         <Route path="/" element={me ? <Navigate to={me.onboarded ? '/home' : '/welcome'} /> : <Landing />} />
         <Route path="/login" element={me ? <Navigate to="/" /> : <Login />} />
         <Route path="/signup" element={me ? <Navigate to="/" /> : <Signup />} />
+        <Route path="/join/:code" element={<Join />} />
         <Route path="/welcome" element={<Gate onboarding><Onboarding /></Gate>} />
         <Route path="/home" element={<Gate><Home /></Gate>} />
         <Route path="/chats" element={<Gate><Chats /></Gate>} />

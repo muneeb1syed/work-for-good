@@ -29,7 +29,14 @@ export default function Onboarding() {
     cadence: me.cadence || 'weekly',
     match_style: me.match_style || 'balanced',
     ramadan_goal: me.ramadan_goal || 4,
-    memberships: [],
+    memberships: (() => {
+      // Arrived from an organization's invite link? Start with that org.
+      try {
+        const inv = JSON.parse(localStorage.getItem('wfg_invite') || 'null');
+        if (inv?.org_id) return [{ org_id: inv.org_id, org_name: inv.org_name, status: inv.status || 'current', role: '', since_year: '', until_year: '' }];
+      } catch { /* ignore */ }
+      return [];
+    })(),
   });
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
 
@@ -47,6 +54,7 @@ export default function Onboarding() {
     setBusy(true); setError(null);
     try {
       await api('/me/onboard', { method: 'POST', body: form });
+      localStorage.removeItem('wfg_invite');
       await refresh();
       nav('/home?welcome=1');
     } catch (e) { setError(e); setBusy(false); }

@@ -69,6 +69,7 @@ export default function MatchCard({ match, onChange, featured, onSkip }) {
         <div className="scheduled">
           📅 <strong>{fmtWhen(match.scheduled_at)}</strong>
           {match.meeting_link && <> · <a href={match.meeting_link} target="_blank" rel="noreferrer">Join link</a></>}
+          {' · '}<a href={`/api/matches/${match.id}/ics`}>Add to calendar</a>
         </div>
       )}
       {match.status === 'done' && (

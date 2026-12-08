@@ -240,6 +240,7 @@ api.get('/orgs/:id', requireAuth, wrap(async (req, res) => {
     needs,
     similar: sameKind,
     my_membership: mine,
+    invite_code: mine ? (await one('SELECT invite_code FROM orgs WHERE id = $1', [org.id])).invite_code : null,
   });
 }));
 
@@ -249,6 +250,26 @@ api.post('/orgs/:id/join', requireAuth, wrap(async (req, res) => {
   await joinOrg(req.userId, org.id, req.body || {});
   res.json({ ok: true });
 }));
+
+// Public: who is this invite link for?
+api.get('/invite/:code', wrap(async (req, res) => {
+  const org = await one('SELECT id, name, kind, city, state, network FROM orgs WHERE invite_code = $1', [String(req.params.code).toUpperCase()]);
+  if (!org) return res.status(404).json({ error: 'That invite link is not valid' });
+  res.json(org);
+}));
+
+// Organizations ranked by coffee chats their people completed in the last 30 days.
+async function leaderboard() {
+  return q(
+    `SELECT o.id, o.name, o.kind, count(DISTINCT mt.id)::int AS chats
+       FROM orgs o
+       JOIN memberships m ON m.org_id = o.id
+       JOIN users u ON u.id = m.user_id AND u.is_demo = false
+       JOIN matches mt ON (mt.user_a = u.id OR mt.user_b = u.id) AND mt.status = 'done'
+        AND mt.completed_at > now() - interval '30 days'
+      GROUP BY o.id ORDER BY chats DESC, o.name LIMIT 5`
+  );
+}
 
 // ---------- home / matches ----------
 api.get('/home', requireAuth, wrap(async (req, res) => {
@@ -272,6 +293,7 @@ api.get('/home', requireAuth, wrap(async (req, res) => {
     stats,
     upcoming: await Promise.all(upcoming.filter((u) => !match || u.id !== match.id).map((m) => matchView(m, req.userId))),
     incoming: await Promise.all(incoming.map((m) => matchView(m, req.userId))),
+    leaderboard: await leaderboard(),
   });
 }));
 
@@ -290,6 +312,26 @@ async function myMatch(req, res) {
   if (!m) res.status(404).json({ error: 'Chat not found' });
   return m;
 }
+
+// Calendar invite for a scheduled chat.
+api.get('/matches/:id/ics', requireAuth, wrap(async (req, res) => {
+  const m = await myMatch(req, res); if (!m) return;
+  if (!m.scheduled_at) return res.status(400).json({ error: 'Pick a time first' });
+  const other = await one('SELECT name FROM users WHERE id = $1', [m.user_a === req.userId ? m.user_b : m.user_a]);
+  const fmt = (d) => new Date(d).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+  const start = new Date(m.scheduled_at);
+  const esc = (t) => String(t || '').replace(/[,;\\]/g, (c) => '\\' + c).replace(/\r?\n/g, ' ');
+  const ics = [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Work for Good//Coffee chat//EN', 'BEGIN:VEVENT',
+    `UID:wfg-${m.id}@workforgood.app`, `DTSTAMP:${fmt(new Date())}`, `DTSTART:${fmt(start)}`,
+    `DTEND:${fmt(start.getTime() + 30 * 60000)}`, `SUMMARY:${esc(`Coffee chat with ${other.name}`)}`,
+    `DESCRIPTION:${esc(`${m.reason || ''} ${m.meeting_link || ''}`)}`,
+    m.meeting_link ? `URL:${m.meeting_link}` : null, 'END:VEVENT', 'END:VCALENDAR',
+  ].filter(Boolean).join('\r\n');
+  res.set('Content-Type', 'text/calendar; charset=utf-8');
+  res.set('Content-Disposition', `attachment; filename="coffee-chat-${m.id}.ics"`);
+  res.send(ics);
+}));
 
 api.post('/matches/:id/accept', requireAuth, wrap(async (req, res) => {
   const m = await myMatch(req, res); if (!m) return;
