@@ -79,6 +79,7 @@ export function OrgLine({ m, link = true }) {
 
 export function VerifiedMark({ m }) {
   const how = m.verified_via === 'email' ? 'Verified by an email on the organization’s domain'
+    : m.verified_via === 'founder' ? 'Added this organization to Work for Good'
     : m.verified_by_name ? `Verified by ${m.verified_by_name}` : 'Verified by a fellow member';
   return <span className="verified" title={how}>✓ Verified</span>;
 }

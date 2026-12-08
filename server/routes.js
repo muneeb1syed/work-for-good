@@ -185,6 +185,13 @@ async function joinOrg(userId, orgId, body) {
        since_year = EXCLUDED.since_year, until_year = EXCLUDED.until_year`,
     [userId, orgId, str(body.role, 80), status, since, until]
   );
+  // The person who added the organization is verified for it, so they can verify others right away.
+  await q(
+    `UPDATE memberships m SET verified_via = 'founder', verified_at = now(), verified_by = NULL
+       FROM orgs o WHERE o.id = m.org_id AND m.user_id = $1 AND m.org_id = $2
+        AND o.created_by = $1 AND m.verified_via IS NULL`,
+    [userId, orgId]
+  );
   await verifyByEmailDomains(userId);
 }
 
@@ -194,7 +201,7 @@ api.post('/me/onboard', requireAuth, wrap(async (req, res) => {
   for (const m of (b.memberships || []).slice(0, 5)) {
     let orgId = parseInt(m.org_id, 10);
     if (!orgId && m.new_org?.name) {
-      const o = await createOrg(m.new_org);
+      const o = await createOrg(m.new_org, req.userId);
       orgId = o.id;
     }
     if (orgId) await joinOrg(req.userId, orgId, m);
@@ -210,16 +217,16 @@ const cleanDomain = (d) => {
 };
 const ORG_KINDS = ['chapter', 'national_team', 'sunday_school', 'msa', 'relief', 'masjid'];
 
-async function createOrg(o) {
+async function createOrg(o, userId) {
   const name = str(o.name, 120);
   if (!name) throw Object.assign(new Error('Organization name is required'), { status: 400 });
   const kind = ORG_KINDS.includes(o.kind) ? o.kind : 'masjid';
   const domain = cleanDomain(o.email_domain);
   const code = crypto.randomBytes(3).toString('hex').toUpperCase();
   return one(
-    `INSERT INTO orgs (name, kind, network, city, state, blurb, invite_code, email_domain)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *`,
-    [name, kind, str(o.network, 80), str(o.city, 80), str(o.state, 40), str(o.blurb, 400), code, domain]
+    `INSERT INTO orgs (name, kind, network, city, state, blurb, invite_code, email_domain, created_by)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *`,
+    [name, kind, str(o.network, 80), str(o.city, 80), str(o.state, 40), str(o.blurb, 400), code, domain, userId || null]
   );
 }
 
@@ -236,12 +243,15 @@ api.get('/orgs', requireAuth, wrap(async (req, res) => {
 }));
 
 api.post('/orgs', requireAuth, wrap(async (req, res) => {
-  const o = await createOrg(req.body || {});
+  const b = req.body || {};
+  const o = await createOrg(b, req.userId);
+  // Adding an organization makes you its first member (and its founder).
+  await joinOrg(req.userId, o.id, { status: b.status, role: b.role, since_year: b.since_year, until_year: b.until_year });
   res.json(o);
 }));
 
 api.get('/orgs/:id', requireAuth, wrap(async (req, res) => {
-  const org = await one('SELECT id, name, kind, network, city, state, blurb, email_domain FROM orgs WHERE id = $1', [req.params.id]);
+  const org = await one('SELECT id, name, kind, network, city, state, blurb, email_domain, created_by FROM orgs WHERE id = $1', [req.params.id]);
   if (!org) return res.status(404).json({ error: 'Not found' });
   const members = await q(
     `SELECT u.*, m.role, m.status AS member_status, m.since_year, m.until_year, m.verified_via, vb.name AS verified_by_name
@@ -271,7 +281,7 @@ api.get('/orgs/:id', requireAuth, wrap(async (req, res) => {
     org,
     current: people.filter((p, i) => members[i].member_status === 'current'),
     alumni: people.filter((p, i) => members[i].member_status === 'alumni'),
-    roles: Object.fromEntries(members.map((m) => [m.id, { role: m.role, since_year: m.since_year, until_year: m.until_year, verified_via: m.verified_via, verified_by_name: m.verified_by_name }])),
+    roles: Object.fromEntries(members.map((m) => [m.id, { role: m.role, since_year: m.since_year, until_year: m.until_year, verified_via: m.verified_via, verified_by_name: m.verified_by_name, founder: m.id === org.created_by }])),
     can_verify: !!mine?.verified_via,
     needs,
     similar: sameKind,

@@ -30,7 +30,7 @@ export default function Org() {
   // Verified mark, or a Verify button for verified members looking at someone unverified.
   const Verify = ({ p }) => {
     const r = role(p);
-    if (r.verified_via) return <VerifiedMark m={r} />;
+    if (r.verified_via) return <>{r.founder && <span className="founder-tag" title="Added this organization">Founder</span>}<VerifiedMark m={r} /></>;
     if (d.can_verify && p.id !== me.id) {
       return <button className="btn ghost small" onClick={() => vouch(p)}>✓ Verify {p.name.split(' ')[0]}</button>;
     }

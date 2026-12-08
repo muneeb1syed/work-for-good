@@ -16,7 +16,8 @@ connections fade. Work for Good keeps people who *already volunteer* connected:
   The only thing you can turn down is a direct chat request someone sent you.
 - **Affiliations as badges.** Anyone can browse any organization and declare an affiliation (current or alum);
   it shows right away. It becomes **✓ Verified** when a member whose own affiliation is verified vouches for it,
-  or when you sign in with an email on the organization's domain (e.g. `@youngmuslims.com`). No admin approval.
+  or when you sign in with an email on the organization's domain (e.g. `@youngmuslims.com`). Whoever adds an organization is its
+  **Founder** and is verified for it, so a new organization can start verifying right away. No admin approval.
 - **Alumni network per organization**: chapters, national teams, Sunday/weekend schools, MSAs and relief orgs,
   showing who serves now, who served before, and similar organizations elsewhere, plus an invite link.
 - **Give back**: organizations post volunteer roles and projects, and the ones that fit your skills come first.

@@ -151,3 +151,6 @@ CREATE TABLE IF NOT EXISTS demo_vouches (
   membership_id INT NOT NULL REFERENCES memberships(id) ON DELETE CASCADE,
   PRIMARY KEY (demo_user_id, membership_id)
 );
+
+-- Whoever adds an organization is its founder and is verified for it automatically.
+ALTER TABLE orgs ADD COLUMN IF NOT EXISTS created_by INTEGER REFERENCES users(id) ON DELETE SET NULL;

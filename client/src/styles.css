@@ -8,8 +8,8 @@
   --primary-ink: #ffffff;
   --gold: #4A90D9;
   --gold-soft: #e8f1fb;
-  --green: #2f6b4f;
-  --green-soft: #e5f2ea;
+  --green: #397451; /* Jade Foliage, YM brandbook general palette */
+  --green-soft: #e8f2ec;
   --amber-soft: #fdf0dc;
   --danger: #a33a2c;
   --radius: 14px;
@@ -398,3 +398,15 @@ h1 { font-size: 1.6rem; line-height: 1.35; }
 @media (max-width: 1100px) { .hero-shapes { display: none; } }
 .how-step span { background: #e8f1fb; color: var(--primary); border-radius: 46% 54% 52% 48% / 55% 45% 55% 45%; }
 @media (max-width: 640px) { .sb-1 { width: 340px; } .sb-ring, .sb-arc { display: none; } }
+
+/* Jade Foliage (#397451) accent: success, verification, streaks, a few shapes. Blues stay primary. */
+:root { --jade: #397451; --jade-soft: #e8f2ec; }
+.verified { color: var(--jade); background: var(--jade-soft); }
+.aff-check { background: var(--jade); }
+.streak strong { color: var(--jade); }
+.sb-dot { fill: var(--jade); opacity: 0.45; }
+.sb-ring { stroke: #b7d3c1; }
+.sc-dot { fill: #6fae88; }
+.hero-shapes .sc-dot { fill: var(--jade); }
+.how-step:nth-child(2) span { background: var(--jade-soft); color: var(--jade); }
+.founder-tag { display: inline-block; font-size: 0.72rem; font-weight: 700; color: #fff; background: var(--primary); padding: 0.05rem 0.5rem; border-radius: 999px; margin-left: 0.35rem; white-space: nowrap; }
