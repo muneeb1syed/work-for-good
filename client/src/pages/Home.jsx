@@ -75,6 +75,12 @@ export default function Home() {
               </div>
             </div>
           )}
+          <div className="card email-card">
+            <h4>✉️ Weekly email</h4>
+            <p className="small">Each round, you and your match both get an email with who you’re meeting and why.</p>
+            <a className="btn ghost small full" href="/api/email/preview" target="_blank" rel="noreferrer">Preview this week’s email</a>
+          </div>
+
           <div className="card stat-card">
             <div className="streak">
               <span className="flame">🔥</span>

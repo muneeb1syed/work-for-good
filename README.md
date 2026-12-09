@@ -1,6 +1,6 @@
 # Work for Good
 
-**by Young Muslims.** Coffee-chat mentorship and alumni networks for Muslim volunteers, all year, with a
+Coffee-chat mentorship and alumni networks for Muslim volunteers, all year, with a
 one-time Ramadan accountability mentor as the highlight.
 Built during the BuildGood Ramadan Buildathon 2026 (7–13 Dec), Social Good track.
 
@@ -10,8 +10,8 @@ connections fade. Work for Good keeps people who *already volunteer* connected:
 - **Ramadan accountability mentor (the highlight).** Before Ramadan, pick **one** mentor from the network,
   set up to three goals together, then check in once a week through the month (kickoff + weeks 1–4). Mentors
   accept or decline; sample mentors in the demo say yes right away. It's a one-time program per Ramadan.
-- **Weekly coffee-chat match**, at the pace you choose (weekly, every 2 weeks or monthly). The match is fixed
-  for the round: no skipping or rerolling. Each one comes with a 1–2 sentence **"why you two should meet"**
+- **Weekly coffee-chat match**, at the pace you choose (weekly, every 2 weeks or monthly). The match is mutual
+  and fixed for the round: both people see the same match, with no skipping or rerolling. Each one comes with a 1–2 sentence **"why you two should meet"**
   written by Claude (Haiku) from both profiles, or a template reason when no API key is set.
   The only thing you can turn down is a direct chat request someone sent you.
 - **Affiliations as badges.** Anyone can browse any organization and declare an affiliation (current or alum);
@@ -55,6 +55,7 @@ tool and `DATABASE_URL` is set for you. The schema and sample data are created o
 | `ANTHROPIC_API_KEY` | AI-written "why you two should meet" notes (model `claude-haiku-5-5`) |
 | `GOOGLE_CLIENT_ID` | "Sign in with Google" (Google Identity Services web client; add your app URL as an authorized JavaScript origin) |
 | `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET` | "Sign In with LinkedIn using OpenID Connect" (redirect URL: `<app URL>/api/auth/linkedin/callback`) |
+| `RESEND_API_KEY`, `EMAIL_FROM` | The weekly match email ("Your coffee chat this week") through [Resend](https://resend.com). Sample and demo accounts are never emailed. On a host that sleeps when idle, also schedule `npm run email:weekly`. Anyone signed in can preview their email from Home. |
 | `PUBLIC_URL` | Your app's public URL, if the LinkedIn redirect needs it spelled out |
 
 Without them the app still works: template match reasons and email/password sign-in.
@@ -69,7 +70,7 @@ The Ramadan program is in `server/ramadan.js`, sign-in and email-domain verifica
 
 Young Muslims 2027 kit: Royal Blue `#234080`, Midnight Blue `#16294F`, Sky Blue `#4A90D9`, Cool Slate `#99ADC8`;
 Boldonse for display headlines and Figtree for text, with organic blobs, rings and arcs as accents (from the
-YM brandbook). The Work for Good mark and wordmark are original; no Young Muslims logo is used.
+YM brandbook). The Work for Good mark and wordmark are original; no third-party logo is used.
 
 ## Tools used
 

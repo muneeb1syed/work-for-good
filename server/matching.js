@@ -25,6 +25,13 @@ export function periodKey(cadence, now = new Date()) {
   return `weekly:${mon.toISOString().slice(0, 10)}`;
 }
 
+// The period keys that contain "now" for every cadence. A suggested match is
+// current for both people while its own period (set by whoever it was made
+// for) is still running.
+export function currentKeys(now = new Date()) {
+  return ['weekly', 'biweekly', 'monthly'].map((c) => periodKey(c, now));
+}
+
 export function periodLabel(cadence) {
   return cadence === 'monthly' ? 'this month' : cadence === 'biweekly' ? 'these two weeks' : 'this week';
 }
@@ -125,14 +132,24 @@ export async function loadProfile(userId) {
   return u;
 }
 
+// Matches are mutual: once two people are paired for a round, neither can be
+// paired with anyone else until that round ends. Demo copies don't take
+// anyone out of the pool, so every judge's private demo still gets a match.
 async function loadCandidates(meId) {
   const users = await q(
     `SELECT * FROM users u WHERE u.id <> $1 AND u.onboarded = true AND u.is_demo = false
        AND u.id NOT IN (
          SELECT CASE WHEN user_a = $1 THEN user_b ELSE user_a END FROM matches
           WHERE (user_a = $1 OR user_b = $1) AND created_at > now() - interval '60 days'
+       )
+       AND NOT EXISTS (
+         SELECT 1 FROM matches m
+           JOIN users ua ON ua.id = m.user_a JOIN users ub ON ub.id = m.user_b
+          WHERE m.source = 'suggested' AND m.period_key = ANY($2::text[])
+            AND (m.user_a = u.id OR m.user_b = u.id)
+            AND ua.is_demo = false AND ub.is_demo = false
        )`,
-    [meId]
+    [meId, currentKeys()]
   );
   if (!users.length) return [];
   const mems = await q(
@@ -156,7 +173,8 @@ export async function suggestFor(me) {
   let best = null;
   for (const c of candidates) {
     const { score, reason } = scorePair(me, c, me.match_style);
-    const jittered = score + Math.random() * 0.75; // keep it from feeling robotic
+    // A small nudge toward people on the same cadence, so rounds line up.
+    const jittered = score + (c.cadence === me.cadence ? 1 : 0) + Math.random() * 0.75; // keep it from feeling robotic
     if (!best || jittered > best.score) best = { user: c, reason, score: jittered };
   }
   return best;
@@ -174,23 +192,32 @@ export function currentMatch(userId) {
   return inflight.get(userId);
 }
 
+// Both people get the same match: whoever opens the app first creates it, and
+// it shows up as the other person's match for the round too, with a reason
+// written from each side.
 async function findOrCreateMatch(userId) {
   const me = await loadProfile(userId);
   const key = periodKey(me.cadence);
   let m = await one(
-    `SELECT * FROM matches WHERE source = 'suggested' AND period_key = $1 AND user_a = $2
-      ORDER BY id DESC LIMIT 1`,
-    [key, userId]
+    `SELECT * FROM matches WHERE source = 'suggested' AND (user_a = $1 OR user_b = $1)
+        AND period_key = ANY($2::text[])
+      ORDER BY (user_a = $1) DESC, id DESC LIMIT 1`,
+    [userId, currentKeys()]
   );
   if (!m) {
     const s = await suggestFor(me);
     if (!s) return { match: null, period_key: key };
-    const { reason, ai } = await writeReason(me, s.user, s.reason);
+    const them = await loadProfile(s.user.id);
+    const back = scorePair(them, me, them.match_style === 'random' ? 'balanced' : them.match_style);
+    const [mine, theirs] = await Promise.all([
+      writeReason(me, s.user, s.reason),
+      writeReason(them, me, back.reason),
+    ]);
     m = await one(
-      `INSERT INTO matches (user_a, user_b, period_key, source, reason, reason_ai, status)
-       VALUES ($1, $2, $3, 'suggested', $4, $5, 'suggested') RETURNING *`,
-      [userId, s.user.id, key, reason, ai]
+      `INSERT INTO matches (user_a, user_b, period_key, source, reason, reason_ai, reason_b, reason_b_ai, status)
+       VALUES ($1, $2, $3, 'suggested', $4, $5, $6, $7, 'suggested') RETURNING *`,
+      [userId, s.user.id, key, mine.reason, mine.ai, theirs.reason, theirs.ai]
     );
   }
-  return { match: m, period_key: key };
+  return { match: m, period_key: m.period_key || key };
 }

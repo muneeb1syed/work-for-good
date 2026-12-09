@@ -8,7 +8,8 @@
     "dev": "concurrently -k -n api,web \"node --watch server/index.js\" \"vite\"",
     "build": "vite build",
     "start": "node server/index.js",
-    "seed:reset": "node server/index.js --reset-seed --exit"
+    "seed:reset": "node server/index.js --reset-seed --exit",
+    "email:weekly": "node server/index.js --send-weekly --exit"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.18.0",

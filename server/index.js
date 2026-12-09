@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { initDb, exec } from './db.js';
 import { seedIfEmpty, resetSeed } from './seed.js';
 import { api } from './routes.js';
+import { sendWeeklyEmails, startWeeklyEmailJob } from './email.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = process.env.PORT || 3001;
@@ -14,6 +15,7 @@ await initDb();
 await exec(fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8'));
 if (process.argv.includes('--reset-seed')) await resetSeed();
 else await seedIfEmpty();
+if (process.argv.includes('--send-weekly')) console.log('[email]', await sendWeeklyEmails());
 if (process.argv.includes('--exit')) process.exit(0);
 
 const app = express();
@@ -30,3 +32,4 @@ if (fs.existsSync(dist)) {
 }
 
 app.listen(PORT, '0.0.0.0', () => console.log(`[server] Work for Good on http://localhost:${PORT}`));
+startWeeklyEmailJob();

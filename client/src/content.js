@@ -5,7 +5,6 @@ export const REMINDERS = [
   {
     text: 'The most beloved of people to Allah are those most beneficial to people… and that I walk with a brother in need is more beloved to me than doing i‘tikāf in this masjid for a month.',
     source: 'al-Ṭabarānī; graded ḥasan by al-Albānī (Ṣaḥīḥ al-Jāmi‘ 176)',
-    note: 'Even the last ten nights of Ramadan don’t outweigh showing up for someone.',
   },
   {
     text: 'Help one another in righteousness and piety.',
@@ -45,6 +44,38 @@ export const REMINDERS = [
 ];
 
 export const reminderOfTheDay = () => REMINDERS[Math.floor(Date.now() / 86400000) % REMINDERS.length];
+
+// How someone moves through Work for Good, shown in onboarding.
+export const JOURNEY = [
+  { icon: '☕', title: 'Coffee chat', text: 'Low effort, low barrier. Talk about anything: your career, a city you might move to, or the work someone does.' },
+  { icon: '🧭', title: 'Explore', text: 'Each chat shows you new people, organizations and kinds of service you didn’t know about.' },
+  { icon: '🤲', title: 'Give back', text: 'When something clicks, raise your hand for a volunteer role or project an organization has posted.' },
+];
+
+// Shown in onboarding and on the Ramadan page.
+export const MISSED_CHAT_LIMIT = 4;
+export const RAMADAN_FAQ = [
+  {
+    q: 'Why is the Ramadan mentor a one-time program?',
+    a: 'It runs once a year, for the month of Ramadan only: one mentor, up to three goals, a kickoff call and a weekly check-in. Keeping it short and once a year keeps it special and easy to say yes to.',
+  },
+  {
+    q: 'Why does it need me to use the app all year?',
+    a: 'Accountability only works with someone you already trust. The coffee chats you have through the year are how you meet that person. People you’ve already met are suggested first when you choose a mentor, so the program works because the network was built before Ramadan started.',
+  },
+  {
+    q: 'Who can be my mentor?',
+    a: 'Anyone in the network who says yes. Suggestions are ranked by who can help with what you want to grow in, and by people you’ve already had coffee with.',
+  },
+  {
+    q: 'Can I mentor someone and have a mentor too?',
+    a: 'Yes. You pick one mentor for yourself, and you can say yes to people who ask you.',
+  },
+  {
+    q: 'What happens after Ramadan?',
+    a: 'The program ends with the month. Your coffee chats keep going at the pace you chose, so you’re already connected when next Ramadan comes.',
+  },
+];
 
 export const ORG_KINDS = {
   chapter: 'Chapter',

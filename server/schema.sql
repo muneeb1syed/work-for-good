@@ -120,6 +120,9 @@ CREATE TABLE IF NOT EXISTS ramadan_checkins (
 
 -- Was this match's "why you two should meet" written by Claude (true) or the template?
 ALTER TABLE matches ADD COLUMN IF NOT EXISTS reason_ai BOOLEAN DEFAULT false;
+-- Matches are mutual: the reason as the other person (user_b) sees it.
+ALTER TABLE matches ADD COLUMN IF NOT EXISTS reason_b TEXT;
+ALTER TABLE matches ADD COLUMN IF NOT EXISTS reason_b_ai BOOLEAN DEFAULT false;
 
 -- Affiliations: anyone can declare one and it shows right away. It becomes
 -- "Verified" when a verified member of the same organization vouches for it
@@ -154,3 +157,11 @@ CREATE TABLE IF NOT EXISTS demo_vouches (
 
 -- Whoever adds an organization is its founder and is verified for it automatically.
 ALTER TABLE orgs ADD COLUMN IF NOT EXISTS created_by INTEGER REFERENCES users(id) ON DELETE SET NULL;
+
+-- One weekly match email per person per matching round.
+CREATE TABLE IF NOT EXISTS email_log (
+  user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  period_key TEXT NOT NULL,
+  sent_at TIMESTAMPTZ DEFAULT now(),
+  PRIMARY KEY (user_id, period_key)
+);

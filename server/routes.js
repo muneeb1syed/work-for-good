@@ -7,6 +7,7 @@ import { statsFor } from './stats.js';
 import { createDemoUser } from './seed.js';
 import { writeReason } from './ai.js';
 import { mountAuth, verifyByEmailDomains } from './auth.js';
+import { weeklyEmailFor, emailEnabled } from './email.js';
 import { mountRamadan, mentorshipFor, mentorshipView, currentWeek, RAMADAN_YEAR } from './ramadan.js';
 
 export const api = express.Router();
@@ -89,7 +90,11 @@ async function matchView(m, meId) {
       WHERE r.match_id = $1 ORDER BY r.created_at`,
     [m.id]
   );
-  return { ...m, other, reflections: refl, initiated_by_me: m.user_a === meId };
+  // Suggested matches are mutual; the other person sees a reason written from their side.
+  const flip = m.user_b === meId && m.source === 'suggested' && m.reason_b;
+  const view = flip ? { ...m, reason: m.reason_b, reason_ai: m.reason_b_ai } : m;
+  delete view.reason_b; delete view.reason_b_ai;
+  return { ...view, other, reflections: refl, initiated_by_me: m.user_a === meId };
 }
 
 // ---------- auth ----------
@@ -379,6 +384,15 @@ api.get('/home', requireAuth, wrap(async (req, res) => {
     leaderboard: await leaderboard(),
     ramadan: await ramadanSummary(req.userId),
   });
+}));
+
+// Preview of this round's weekly match email, as the signed-in person would get it.
+api.get('/email/preview', requireAuth, wrap(async (req, res) => {
+  const mail = await weeklyEmailFor(req.userId);
+  if (!mail) return res.status(404).send('No match this round yet, so there is no email to preview.');
+  const note = `<div style="font-family:Arial,sans-serif;font-size:13px;background:#16294F;color:#fff;padding:10px 16px">Preview of the weekly email · Subject: <strong>${mail.subject.replace(/</g, '&lt;')}</strong>${emailEnabled() ? '' : ' · Sending is off until an email key is set'}</div>`;
+  res.set('Content-Type', 'text/html; charset=utf-8');
+  res.send(mail.html.replace(/(<body[^>]*>)/, `$1${note}`));
 }));
 
 api.get('/matches', requireAuth, wrap(async (req, res) => {

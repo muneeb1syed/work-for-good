@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { api } from '../api.js';
 import { useMe } from '../App.jsx';
 import { Reminder } from '../components.jsx';
-import { REMINDERS } from '../content.js';
+import { REMINDERS, RAMADAN_FAQ } from '../content.js';
 import { Brand, ShapeCluster } from '../brand.jsx';
 
 export default function Landing() {
@@ -66,6 +66,16 @@ export default function Landing() {
         <div className="how-step"><span>3</span><h3>Give back</h3><p>Raise your hand for volunteer roles and projects that chapters, schools and national teams post on the Give back board.</p></div>
       </section>
 
+      <section className="faq landing-faq">
+        <h2>Why the Ramadan mentor needs a year of coffee chats</h2>
+        {RAMADAN_FAQ.slice(0, 2).map((f) => (
+          <details key={f.q} className="card faq-item">
+            <summary>{f.q}</summary>
+            <p>{f.a}</p>
+          </details>
+        ))}
+      </section>
+
       <section className="landing-reminder">
         <Reminder r={REMINDERS[0]} />
       </section>
@@ -77,7 +87,7 @@ export default function Landing() {
       </section>
 
       <footer className="landing-foot muted small">
-        Work for Good by Young Muslims · Built for the BuildGood Ramadan Buildathon 2026 · Social Good track
+        Work for Good · Built for the BuildGood Ramadan Buildathon 2026 · Social Good track
       </footer>
     </div>
   );

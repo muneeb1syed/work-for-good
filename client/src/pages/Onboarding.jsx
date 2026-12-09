@@ -4,7 +4,7 @@ import { api } from '../api.js';
 import { useMe } from '../App.jsx';
 import { Brand } from '../brand.jsx';
 import { ChipPicker, ErrorNote, Reminder, kindLabel } from '../components.jsx';
-import { REMINDERS, SKILL_SUGGESTIONS, INTEREST_SUGGESTIONS, MATCH_STYLES, CADENCES, ORG_KINDS } from '../content.js';
+import { REMINDERS, SKILL_SUGGESTIONS, INTEREST_SUGGESTIONS, MATCH_STYLES, CADENCES, ORG_KINDS, JOURNEY, MISSED_CHAT_LIMIT } from '../content.js';
 
 const STEPS = ['Welcome', 'Where you serve', 'About you', 'What you know', 'Coffee chats'];
 const STEP_REMINDER = [REMINDERS[1], REMINDERS[6], REMINDERS[5], REMINDERS[4], REMINDERS[0]];
@@ -75,10 +75,11 @@ export default function Onboarding() {
             <>
               <h2>Assalamu alaikum{form.name ? `, ${form.name.split(' ')[0]}` : ''}.</h2>
               <p>
-                You already give your time, at a chapter, a Sunday school, an MSA or a relief drive. Work for Good is
-                how you stay connected to the people who serve alongside you, the alumni who came before you, and the
-                people doing the same work in other cities.
+                Work for Good is for anyone who’s service-minded. It starts with something small: a coffee chat with
+                another Muslim volunteer, about whatever you’re curious about.
               </p>
+              <Journey />
+              <p className="small muted">🌙 Once a year, the people you’ve met become your Ramadan accountability mentors.</p>
               <p>Three minutes of setup, then you get your first coffee-chat match.</p>
               <label>What should people call you?<input value={form.name} onChange={(e) => set('name', e.target.value)} /></label>
             </>
@@ -132,7 +133,14 @@ export default function Onboarding() {
                 <strong>🌙 Coming up: your Ramadan accountability mentor</strong>
                 <p className="small">Before Ramadan you’ll pick one mentor, set up to three goals together and check in weekly through the month. It’s a one-time program. You’ll find it on your home page.</p>
               </div>
-              <p className="muted small">Each match is set for the round: no skipping or rerolling, so show up for the person you’re given.</p>
+              <div className="card house-rules">
+                <h4>How matches work</h4>
+                <ul className="small">
+                  <li>You and your match are paired with each other for the round. You both see the same match.</li>
+                  <li>There’s no skipping or rerolling. Show up for the person you’re given.</li>
+                  <li>If you miss {MISSED_CHAT_LIMIT} coffee chats without letting your match know, you’ll be removed from matching.</li>
+                </ul>
+              </div>
               <p className="muted small">You can change all of this later from your profile.</p>
             </>
           )}
@@ -149,6 +157,23 @@ export default function Onboarding() {
         </aside>
       </div>
     </div>
+  );
+}
+
+// The path through the app: coffee chat, explore, then give back.
+function Journey() {
+  return (
+    <ol className="journey" aria-label="How Work for Good works">
+      {JOURNEY.map((s, i) => (
+        <li key={s.title} className="journey-step">
+          <span className="journey-icon" aria-hidden="true">{s.icon}</span>
+          <div>
+            <strong>{i + 1}. {s.title}</strong>
+            <p className="small">{s.text}</p>
+          </div>
+        </li>
+      ))}
+    </ol>
   );
 }
 

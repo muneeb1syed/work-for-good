@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api.js';
 import { Avatar, Chips, ErrorNote, Loading, OrgLine, Reminder } from '../components.jsx';
-import { REMINDERS } from '../content.js';
+import { REMINDERS, RAMADAN_FAQ } from '../content.js';
 
 const GOAL_IDEAS = [
   'Read one juz of Quran every day',
@@ -71,6 +71,16 @@ export default function Ramadan() {
             <Timeline m={mine} data={data} isMentee onChange={load} />
           </div>
         )}
+      </section>
+
+      <section className="faq">
+        <h3 className="section-title">Questions</h3>
+        {RAMADAN_FAQ.map((f) => (
+          <details key={f.q} className="card faq-item">
+            <summary>{f.q}</summary>
+            <p>{f.a}</p>
+          </details>
+        ))}
       </section>
 
       <div className="card">

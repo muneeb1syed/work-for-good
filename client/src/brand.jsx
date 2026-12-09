@@ -1,4 +1,4 @@
-// Work for Good's own wordmark and shape accents. Original artwork: no Young Muslims
+// Work for Good's own wordmark and shape accents. Original artwork: no third-party
 // logo or logomark is used anywhere in the app. Colors and type follow the YM 2027 kit.
 
 // Two overlapping rounded shapes: two people meeting over a coffee.
@@ -18,7 +18,6 @@ export function Brand({ light = false, size = 'md' }) {
       <Mark size={size === 'lg' ? 50 : 34} light={light} />
       <span className="brand-text">
         <span className="brand-name">Work for Good</span>
-        <span className="brand-by">by Young Muslims</span>
       </span>
     </span>
   );
