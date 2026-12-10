@@ -90,6 +90,14 @@ async function suggestMentors(userId, limit = 6) {
   return scored.slice(0, limit);
 }
 
+// Choosing a partner unlocks after this many coffee chats: accountability works
+// with someone you already know, so the network comes first.
+export const UNLOCK_CHATS = 2;
+export async function chatsDone(userId) {
+  const [r] = await q(`SELECT count(*)::int AS n FROM matches WHERE (user_a = $1 OR user_b = $1) AND status = 'done'`, [userId]);
+  return r.n;
+}
+
 export function mountRamadan(api, { requireAuth, wrap, str, cleanList }) {
   api.get('/ramadan', requireAuth, wrap(async (req, res) => {
     const mine = await mentorshipFor(req.userId);
@@ -112,6 +120,8 @@ export function mountRamadan(api, { requireAuth, wrap, str, cleanList }) {
       last_declined: !mine && declined ? declined : null,
       mentoring: await Promise.all(mentoring.map(mentorshipView)),
       suggestions: mine ? [] : await suggestMentors(req.userId),
+      chats_done: await chatsDone(req.userId),
+      unlock_after: UNLOCK_CHATS,
     });
   }));
 
@@ -119,12 +129,15 @@ export function mountRamadan(api, { requireAuth, wrap, str, cleanList }) {
   api.post('/ramadan/mentor', requireAuth, wrap(async (req, res) => {
     if (currentWeek() > RAMADAN_WEEKS) return res.status(400).json({ error: 'This Ramadan has ended' });
     const mentorId = parseInt(req.body.mentor_id, 10);
-    if (!mentorId || mentorId === req.userId) return res.status(400).json({ error: 'Pick a mentor' });
+    if (!mentorId || mentorId === req.userId) return res.status(400).json({ error: 'Pick a partner' });
+    if ((await chatsDone(req.userId)) < UNLOCK_CHATS) {
+      return res.status(403).json({ error: `Choosing a partner unlocks after ${UNLOCK_CHATS} coffee chats` });
+    }
     if (await mentorshipFor(req.userId)) {
-      return res.status(409).json({ error: 'You already have a Ramadan mentor. It is one mentor for the month.' });
+      return res.status(409).json({ error: 'You already have a Ramadan partner. It is one partner for the month.' });
     }
     const mentor = await one('SELECT id, email, is_demo FROM users WHERE id = $1 AND onboarded = true', [mentorId]);
-    if (!mentor || mentor.is_demo) return res.status(404).json({ error: 'Mentor not found' });
+    if (!mentor || mentor.is_demo) return res.status(404).json({ error: 'Partner not found' });
     const goals = cleanList(req.body.goals).map((g) => g.slice(0, 120)).slice(0, 3);
     if (!goals.length) return res.status(400).json({ error: 'Add at least one goal for the month' });
     // Sample people in the demo network say yes right away so the flow can be tried end to end.
@@ -173,7 +186,7 @@ export function mountRamadan(api, { requireAuth, wrap, str, cleanList }) {
   // Weekly check-in. Week 0 is the kickoff; weeks unlock as Ramadan goes on.
   api.post('/ramadan/:id/checkin', requireAuth, wrap(async (req, res) => {
     const m = await loadMine(req, res); if (!m) return;
-    if (m.status !== 'active') return res.status(400).json({ error: 'Your mentor needs to accept first' });
+    if (m.status !== 'active') return res.status(400).json({ error: 'Your partner needs to accept first' });
     const week = parseInt(req.body.week, 10);
     if (!(week >= 0 && week <= RAMADAN_WEEKS)) return res.status(400).json({ error: 'Pick a week' });
     if (week > currentWeek()) return res.status(400).json({ error: 'That week has not started yet' });

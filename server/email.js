@@ -1,4 +1,4 @@
-// The weekly email: "Your coffee chat this week". One email per person per
+// The monthly email: "Your coffee chat this month". One email per person per
 // matching round, so the habit doesn't depend on remembering to open the app.
 //
 // Sending uses Resend's HTTP API and only turns on when RESEND_API_KEY and
@@ -16,7 +16,7 @@ export const emailEnabled = () => !!(process.env.RESEND_API_KEY && process.env.E
 const appUrl = () => (process.env.PUBLIC_URL || 'https://work-for-good.replit.app').replace(/\/$/, '');
 
 // Builds the email for one person from their current match (or null if they have none).
-export async function weeklyEmailFor(userId) {
+export async function matchEmailFor(userId) {
   const me = await one('SELECT id, name, email, cadence FROM users WHERE id = $1', [userId]);
   if (!me) return null;
   const { match } = await currentMatch(userId);
@@ -24,7 +24,7 @@ export async function weeklyEmailFor(userId) {
   const otherId = match.user_a === userId ? match.user_b : match.user_a;
   const other = await one('SELECT name, headline, city FROM users WHERE id = $1', [otherId]);
   const reason = match.user_b === userId && match.reason_b ? match.reason_b : match.reason;
-  const round = ROUND[me.cadence] || 'this week';
+  const round = ROUND[me.cadence] || 'this month';
   const url = `${appUrl()}/home`;
   const subject = `Your coffee chat ${round}: ${first(other.name)}`;
 
@@ -66,7 +66,7 @@ async function send({ to, subject, html, text }) {
 }
 
 // Sends this round's email to everyone who hasn't had it yet. Safe to run often.
-export async function sendWeeklyEmails() {
+export async function sendMatchEmails() {
   if (!emailEnabled()) return { sent: 0, skipped: 'RESEND_API_KEY or EMAIL_FROM not set' };
   const users = await q(
     `SELECT id FROM users WHERE onboarded = true AND is_demo = false AND email IS NOT NULL
@@ -75,7 +75,7 @@ export async function sendWeeklyEmails() {
   let sent = 0;
   for (const { id } of users) {
     try {
-      const mail = await weeklyEmailFor(id);
+      const mail = await matchEmailFor(id);
       if (!mail || !mail.to) continue;
       const already = await one('SELECT 1 FROM email_log WHERE user_id = $1 AND period_key = $2', [id, mail.period_key]);
       if (already) continue;
@@ -86,15 +86,41 @@ export async function sendWeeklyEmails() {
       console.warn(`[email] user ${id}: ${err.message}`);
     }
   }
-  if (sent) console.log(`[email] sent ${sent} weekly match email(s)`);
+  if (sent) console.log(`[email] sent ${sent} monthly match email(s)`);
   return { sent };
 }
 
 // Checks once an hour and sends after 8 AM Eastern (13:00 UTC). On hosts that
-// sleep when idle, also run `npm run email:weekly` on a schedule.
-export function startWeeklyEmailJob() {
+// sleep when idle, also run `npm run email:monthly` on a schedule.
+export function startMatchEmailJob() {
   if (!emailEnabled()) return;
-  const tick = () => { if (new Date().getUTCHours() >= 13) sendWeeklyEmails().catch((e) => console.warn('[email]', e.message)); };
+  const tick = () => { if (new Date().getUTCHours() >= 13) sendMatchEmails().catch((e) => console.warn('[email]', e.message)); };
   setInterval(tick, 60 * 60 * 1000);
   setTimeout(tick, 30 * 1000);
+}
+
+// Lets your match know you can't make this round's chat (when email is on).
+export async function notifyCantMakeIt(fromId, toId, note) {
+  if (!emailEnabled()) return;
+  const from = await one('SELECT name FROM users WHERE id = $1', [fromId]);
+  const to = await one('SELECT name, email, is_demo FROM users WHERE id = $1', [toId]);
+  if (!to?.email || to.is_demo || /@workforgood\.app$/i.test(to.email)) return;
+  const subject = `${first(from.name)} can't make your coffee chat`;
+  const text = `Assalamu alaikum ${first(to.name)},\n\n${from.name} let you know they can't make your coffee chat this round.${note ? `\n\nTheir note: ${note}` : ''}\n\nYou can reschedule from ${appUrl()}/home\n\nWork for Good`;
+  const html = `<div style="font-family:Arial,sans-serif;color:#16294F;max-width:520px"><p>Assalamu alaikum ${esc(first(to.name))},</p><p>${esc(from.name)} let you know they can't make your coffee chat this round.</p>${note ? `<p style="background:#e8f1fb;border-radius:10px;padding:10px 12px">${esc(note)}</p>` : ''}<p><a href="${esc(appUrl())}/home">Reschedule in Work for Good</a></p></div>`;
+  await send({ to: to.email, subject, text, html });
+}
+
+// Tells whoever posted a need that someone raised their hand (when email is on).
+export async function notifyNeedInterest(needId, helperId) {
+  if (!emailEnabled()) return;
+  const need = await one(`SELECT n.title, n.posted_by, o.name AS org_name FROM needs n JOIN orgs o ON o.id = n.org_id WHERE n.id = $1`, [needId]);
+  if (!need?.posted_by) return;
+  const poster = await one('SELECT name, email, is_demo FROM users WHERE id = $1', [need.posted_by]);
+  const helper = await one('SELECT name, email, headline FROM users WHERE id = $1', [helperId]);
+  if (!poster?.email || poster.is_demo || /@workforgood\.app$/i.test(poster.email)) return;
+  const subject = `${first(helper.name)} can help with "${need.title}"`;
+  const text = `Assalamu alaikum ${first(poster.name)},\n\n${helper.name}${helper.headline ? ` (${helper.headline})` : ''} raised their hand for "${need.title}" at ${need.org_name}.\n\nReach them at ${helper.email}, or see everyone who raised a hand at ${appUrl()}/give\n\nWork for Good`;
+  const html = `<div style="font-family:Arial,sans-serif;color:#16294F;max-width:520px"><p>Assalamu alaikum ${esc(first(poster.name))},</p><p><strong>${esc(helper.name)}</strong>${helper.headline ? ` (${esc(helper.headline)})` : ''} raised their hand for <strong>${esc(need.title)}</strong> at ${esc(need.org_name)}.</p><p>Reach them at <a href="mailto:${esc(helper.email)}">${esc(helper.email)}</a>, or <a href="${esc(appUrl())}/give">see everyone who raised a hand</a>.</p></div>`;
+  await send({ to: poster.email, subject, text, html });
 }

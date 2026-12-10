@@ -26,7 +26,7 @@ export default function Network() {
   return (
     <div>
       <h1>Network</h1>
-      <p className="muted">Everyone who serves, and everyone who has served. Find a mentor, an alum of your org, or someone doing the same work in another city.</p>
+      <p className="muted">Every member, whether they serve somewhere now, served before, or are just getting started. Find someone who knows about what you’re curious about, an alum of your org, or someone doing the same work in another city.</p>
       <div className="seg">
         <button className={tab === 'people' ? 'on' : ''} onClick={() => setTab('people')}>People</button>
         <button className={tab === 'orgs' ? 'on' : ''} onClick={() => setTab('orgs')}>Organizations ({orgs.length})</button>
@@ -47,7 +47,7 @@ export default function Network() {
             </select>
             <select value={filters.status} onChange={set('status')}>
               <option value="">Current & alumni</option>
-              <option value="current">Current volunteers</option>
+              <option value="current">Serving now</option>
               <option value="alumni">Alumni only</option>
             </select>
           </div>

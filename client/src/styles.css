@@ -470,3 +470,8 @@ h1, h2 { overflow-wrap: anywhere; }
 .faq-item p { margin: 0.5rem 0 0; }
 .landing-faq { max-width: 720px; margin: 0 auto 2.5rem; }
 .landing-faq h2 { font-size: 1.3rem; margin-bottom: 0.8rem; }
+
+.contact-row { margin: 0.6rem 0; padding: 0.55rem 0.8rem; background: var(--gold-soft); border-radius: 10px; word-break: break-word; }
+.helpers { margin-top: 0.7rem; padding-top: 0.6rem; border-top: 1px dashed var(--line); }
+.helpers h5 { margin: 0 0 0.3rem; }
+.helper { margin: 0.2rem 0; }

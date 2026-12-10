@@ -11,10 +11,11 @@ const STATUS = {
 };
 
 // One coffee chat: the person, why you were matched, and the next action.
-// A suggested weekly match can only be accepted: there is no skip or swap.
+// A suggested monthly match can only be accepted: there is no skip or swap.
 // The one thing you can turn down is a direct request someone sent you.
 export default function MatchCard({ match, onChange, featured }) {
-  const [mode, setMode] = useState(null); // schedule | done
+  const [mode, setMode] = useState(null); // schedule | done | cant
+  const [cantNote, setCantNote] = useState('');
   const [when, setWhen] = useState(defaultWhen());
   const [link, setLink] = useState(match.meeting_link || '');
   const [reflection, setReflection] = useState('');
@@ -61,10 +62,25 @@ export default function MatchCard({ match, onChange, featured }) {
           {(p.memberships || []).map((m) => <OrgLine key={m.id} m={m} />)}
           {p.community_work && <p className="quote">{p.community_work}</p>}
           <div className="two-col">
-            {p.can_mentor?.length > 0 && <div><h5>Can mentor in</h5><Chips items={p.can_mentor} tone="green" /></div>}
-            {p.wants_to_learn?.length > 0 && <div><h5>Wants to learn</h5><Chips items={p.wants_to_learn} tone="amber" /></div>}
+            {p.can_mentor?.length > 0 && <div><h5>Happy to talk about</h5><Chips items={p.can_mentor} tone="green" /></div>}
+            {p.wants_to_learn?.length > 0 && <div><h5>Curious about</h5><Chips items={p.wants_to_learn} tone="amber" /></div>}
           </div>
         </>
+      )}
+
+      {match.contact && match.status !== 'done' && (
+        <div className="contact-row small">
+          {match.contact.email
+            ? <>✉️ Reach {p.name.split(' ')[0]} at <a href={`mailto:${match.contact.email}?subject=${encodeURIComponent('Our Work for Good coffee chat')}`}>{match.contact.email}</a> to pick a time.</>
+            : <span className="muted">✉️ {p.name.split(' ')[0]} is a sample member, so there’s no real inbox. With a real match you’d see their email here.</span>}
+        </div>
+      )}
+      {match.cant_make_it && match.status !== 'done' && (
+        <p className="notice small">
+          {match.cant_make_it.by_me
+            ? <>You let {p.name.split(' ')[0]} know you can’t make it. Pick a new time when you can.</>
+            : <>{p.name.split(' ')[0]} can’t make it this time{match.cant_make_it.note ? `: “${match.cant_make_it.note}”` : '.'} Pick a new time together.</>}
+        </p>
       )}
 
       {match.status === 'scheduled' && (
@@ -103,6 +119,19 @@ export default function MatchCard({ match, onChange, featured }) {
         </div>
       )}
 
+      {mode === 'cant' && (
+        <div className="inline-form">
+          <label>Let {p.name.split(' ')[0]} know <span className="muted">(optional note)</span>
+            <textarea rows={2} value={cantNote} onChange={(e) => setCantNote(e.target.value)} maxLength={500} placeholder="e.g. Traveling for work this week. Can we do the 20th instead?" />
+          </label>
+          <p className="muted small">Letting your match know means this doesn’t count as a missed chat.</p>
+          <div className="row">
+            <button className="btn" disabled={busy} onClick={() => act('cant-make-it', { note: cantNote })}>Send</button>
+            <button className="btn ghost" onClick={() => setMode(null)}>Cancel</button>
+          </div>
+        </div>
+      )}
+
       {!mode && (
         <div className="row actions">
           {match.status === 'suggested' && (
@@ -122,6 +151,9 @@ export default function MatchCard({ match, onChange, featured }) {
               <button className="btn" onClick={() => setMode('done')}>We chatted ✓</button>
               <button className="btn ghost" onClick={() => setMode('schedule')}>Reschedule</button>
             </>
+          )}
+          {!incoming && match.status !== 'done' && !match.cant_make_it?.by_me && (
+            <button className="btn ghost small" onClick={() => setMode('cant')}>Can’t make it</button>
           )}
         </div>
       )}

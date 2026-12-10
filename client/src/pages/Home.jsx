@@ -26,7 +26,7 @@ export default function Home() {
       <div className="home-head">
         <div>
           <p className="eyebrow">Assalamu alaikum</p>
-          <h1>{me.name.split(' ')[0]}, here’s your week</h1>
+          <h1>{me.name.split(' ')[0]}, here’s your month</h1>
         </div>
       </div>
 
@@ -64,6 +64,65 @@ export default function Home() {
         </div>
 
         <aside className="home-side">
+          <div className="card email-card">
+            <h4>✉️ Monthly email</h4>
+            <p className="small">Each month, you and your match both get an email with who you’re meeting and why.</p>
+            <a className="btn ghost small full" href="/api/email/preview" target="_blank" rel="noreferrer">Preview this month’s email</a>
+          </div>
+
+          {stats.total > 0 ? (
+            <>
+            <div className="card stat-card">
+              <div className="streak">
+                <span className="flame">🔥</span>
+                <div>
+                  <strong>{stats.streak}</strong>
+                  <span>{stats.cadence === 'monthly' ? 'month' : stats.cadence === 'biweekly' ? 'two-week' : 'week'} streak</span>
+                </div>
+                <div className="points"><strong>{stats.points}</strong><span>points</span></div>
+              </div>
+            </div>
+
+            <div className="card">
+              <h4>Badges</h4>
+              <div className="badges">
+                {stats.badges.map((b) => (
+                  <div key={b.id} className={`badge ${b.earned ? 'earned' : ''}`} title={b.desc}>
+                    <span>{b.icon}</span>
+                    <small>{b.name}</small>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {leaderboard.length > 0 && (
+              <div className="card">
+                <h4>Most connected this month</h4>
+                <ol className="leaderboard">
+                  {leaderboard.map((o, i) => (
+                    <li key={o.id}>
+                      <span className="rank">{['🥇', '🥈', '🥉'][i] || i + 1}</span>
+                      <Link to={`/orgs/${o.id}`}>{o.name}</Link>
+                      <span className="muted small">{o.chats} chats</span>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            )}
+            </>
+          ) : (
+            <div className="card">
+              <h4>Your first chat</h4>
+              <p className="small">Say yes to your match, email them to pick a time, then come back and mark it done. Your streak and badges start after your first chat.</p>
+            </div>
+          )}
+
+          <div className="card">
+            <h4>Want to meet someone sooner?</h4>
+            <p className="small">Matches come once a month, but you can ask anyone in the network for a chat.</p>
+            <Link to="/network" className="btn ghost small full">Browse the network →</Link>
+          </div>
+
           <RamadanMentorCard ramadan={ramadan} />
 
           {daysToRamadan > 0 && (
@@ -75,50 +134,6 @@ export default function Home() {
               </div>
             </div>
           )}
-          <div className="card email-card">
-            <h4>✉️ Weekly email</h4>
-            <p className="small">Each round, you and your match both get an email with who you’re meeting and why.</p>
-            <a className="btn ghost small full" href="/api/email/preview" target="_blank" rel="noreferrer">Preview this week’s email</a>
-          </div>
-
-          <div className="card stat-card">
-            <div className="streak">
-              <span className="flame">🔥</span>
-              <div>
-                <strong>{stats.streak}</strong>
-                <span>{stats.cadence === 'monthly' ? 'month' : stats.cadence === 'biweekly' ? 'two-week' : 'week'} streak</span>
-              </div>
-              <div className="points"><strong>{stats.points}</strong><span>points</span></div>
-            </div>
-          </div>
-
-          <div className="card">
-            <h4>Badges</h4>
-            <div className="badges">
-              {stats.badges.map((b) => (
-                <div key={b.id} className={`badge ${b.earned ? 'earned' : ''}`} title={b.desc}>
-                  <span>{b.icon}</span>
-                  <small>{b.name}</small>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {leaderboard.length > 0 && (
-            <div className="card">
-              <h4>Most connected this month</h4>
-              <ol className="leaderboard">
-                {leaderboard.map((o, i) => (
-                  <li key={o.id}>
-                    <span className="rank">{['🥇', '🥈', '🥉'][i] || i + 1}</span>
-                    <Link to={`/orgs/${o.id}`}>{o.name}</Link>
-                    <span className="muted small">{o.chats} chats</span>
-                  </li>
-                ))}
-              </ol>
-            </div>
-          )}
-
           <div className="card">
             <h4>Today’s reminder</h4>
             <Reminder r={reminderOfTheDay()} compact />
@@ -126,6 +141,7 @@ export default function Home() {
 
           <div className="card">
             <h4>Your organizations</h4>
+            {!me.memberships.length && <p className="small muted">You haven’t added any yet. Find yours, or one you’d like to get involved with, in the <Link to="/network">network</Link>.</p>}
             {me.memberships.map((m) => (
               <Link key={m.id} to={`/orgs/${m.org_id}`} className="side-link">
                 {m.org_name} <span className={`tag ${m.status}`}>{m.status === 'alumni' ? 'Alum' : 'Current'}</span>
@@ -139,19 +155,26 @@ export default function Home() {
   );
 }
 
-// The one-time Ramadan accountability mentor, at a glance.
+// The one-time Ramadan accountability partner, at a glance.
 function RamadanMentorCard({ ramadan }) {
   if (!ramadan) return null;
   const { mine, asks = [], current_week } = ramadan;
   if (current_week > 4 && !mine) return null;
+  const locked = (ramadan.chats_done ?? 0) < (ramadan.unlock_after ?? 0);
   const first = (n) => n.split(' ')[0];
   return (
     <div className="card ramadan-mentor-card">
-      <h4>🌙 Ramadan mentor</h4>
-      {!mine && (
+      <h4>🌙 Ramadan accountability partner</h4>
+      {!mine && locked && (
         <>
-          <p className="small">Pick one mentor to keep you accountable through Ramadan. You set up to three goals together and check in once a week. It’s a one-time program, just for this month.</p>
-          <Link to="/ramadan" className="btn small full">Choose my Ramadan mentor</Link>
+          <p className="small">🔒 Unlocks after {ramadan.unlock_after} coffee chats ({ramadan.chats_done} of {ramadan.unlock_after} done). Accountability works best with someone you already know, so the people you meet this year are who you’ll choose from.</p>
+          <Link to="/ramadan" className="small">How it works →</Link>
+        </>
+      )}
+      {!mine && !locked && (
+        <>
+          <p className="small">Pick one partner to keep you accountable through Ramadan. You set up to three goals together and check in once a week. It’s a one-time program, just for this month.</p>
+          <Link to="/ramadan" className="btn small full">Choose my Ramadan partner</Link>
         </>
       )}
       {mine?.status === 'requested' && (
@@ -159,13 +182,13 @@ function RamadanMentorCard({ ramadan }) {
       )}
       {mine?.status === 'active' && (
         <>
-          <p className="small"><strong>{mine.mentor.name}</strong> is your mentor for Ramadan.</p>
+          <p className="small"><strong>{mine.mentor.name}</strong> is your accountability partner for Ramadan.</p>
           <ul className="goal-list small">{mine.goals.map((g) => <li key={g}>{g}</li>)}</ul>
           <Link to="/ramadan" className="btn ghost small full">{current_week === 0 ? 'Log your kickoff' : `Week ${Math.min(current_week, 4)} check-in`} →</Link>
         </>
       )}
       {asks.length > 0 && (
-        <p className="small ask-note">🤝 {asks.map((a) => first(a.mentee_name)).join(', ')} asked you to be their Ramadan mentor. <Link to="/ramadan">Answer</Link></p>
+        <p className="small ask-note">🤝 {asks.map((a) => first(a.mentee_name)).join(', ')} asked you to be their Ramadan accountability partner. <Link to="/ramadan">Answer</Link></p>
       )}
     </div>
   );

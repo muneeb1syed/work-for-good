@@ -10,7 +10,7 @@ const GOAL_IDEAS = [
   'Volunteer at 2 community iftars',
   'Give a little sadaqah every day',
   'Memorize a new surah',
-  'Mentor a younger volunteer',
+  'Check in on a younger volunteer',
 ];
 const STATUS_LABEL = { on_track: 'On track', behind: 'Behind', done: 'Done ✓' };
 const first = (n = '') => n.split(' ')[0];
@@ -24,7 +24,7 @@ function weekLabel(w, startsAt) {
   return `Week ${w} · ${f(s)} – ${f(e)}`;
 }
 
-// Ramadan accountability mentor: a one-time program. One mentor, up to three
+// Ramadan accountability partner: a one-time program. One partner, up to three
 // goals, one check-in a week for the month. It doesn't repeat.
 export default function Ramadan() {
   const [data, setData] = useState(null);
@@ -41,9 +41,9 @@ export default function Ramadan() {
   return (
     <div className="ramadan-page">
       <p className="eyebrow">Ramadan {data.year} · one-time program</p>
-      <h1>Your Ramadan accountability mentor</h1>
+      <h1>Your Ramadan accountability partner</h1>
       <p className="lede">
-        Pick <strong>one</strong> mentor for the month. Set up to three goals together, then check in once a week
+        Pick <strong>one</strong> partner for the month. Set up to three goals together, then check in once a week
         so someone is cheering you on and keeping you honest. When Ramadan ends, so does the program.
       </p>
       <div className="ramadan-when muted small">
@@ -54,19 +54,25 @@ export default function Ramadan() {
 
       {mentoring.length > 0 && (
         <section>
-          <h3 className="section-title">People who asked you to mentor them</h3>
+          <h3 className="section-title">People who asked you to be their partner</h3>
           {mentoring.map((m) => <MentorSide key={m.id} m={m} data={data} onChange={load} />)}
         </section>
       )}
 
       <section>
-        {mentoring.length > 0 && <h3 className="section-title">Your own mentor</h3>}
-        {!mine && !over && <Setup data={data} onDone={load} />}
-        {!mine && over && <div className="card empty">You didn’t set up a mentor this Ramadan. There’s always next year, in shā’ Allāh.</div>}
+        {mentoring.length > 0 && <h3 className="section-title">Your own partner</h3>}
+        {!mine && !over && data.chats_done < data.unlock_after && (
+          <div className="card empty">
+            <h3>🔒 Unlocks after {data.unlock_after} coffee chats</h3>
+            <p>You’ve had {data.chats_done} of {data.unlock_after}. Accountability works best with someone you already know, so you’ll choose your partner from the people you meet over coffee. Say yes to your monthly match, or <Link to="/network">ask someone for a chat</Link>.</p>
+          </div>
+        )}
+        {!mine && !over && data.chats_done >= data.unlock_after && <Setup data={data} onDone={load} />}
+        {!mine && over && <div className="card empty">You didn’t set up a partner this Ramadan. There’s always next year, in shā’ Allāh.</div>}
         {mine?.status === 'requested' && <Waiting m={mine} onChange={load} />}
         {mine?.status === 'active' && (
           <div className="card mentorship">
-            <PersonHead p={mine.mentor} label="Your mentor for Ramadan" />
+            <PersonHead p={mine.mentor} label="Your accountability partner for Ramadan" />
             <Goals goals={mine.goals} latest={latestStatus(mine)} />
             <Timeline m={mine} data={data} isMentee onChange={load} />
           </div>
@@ -165,8 +171,8 @@ function Setup({ data, onDone }) {
         ))}
       </div>
 
-      <h3><span className="step-num">2</span> Choose one mentor</h3>
-      <p className="muted small">Ranked by who can help with what you want to learn, and people you’ve already had coffee with. You only get one, so choose someone you’ll actually call.</p>
+      <h3><span className="step-num">2</span> Choose one partner</h3>
+      <p className="muted small">Ranked by people you’ve already had coffee with, and who knows about what you’re curious about. You only get one, so choose someone you’ll actually call.</p>
       <div className="mentor-options">
         {data.suggestions.map((s) => (
           <label key={s.id} className={`mentor-option ${pick?.id === s.id ? 'picked' : ''}`}>
@@ -181,17 +187,17 @@ function Setup({ data, onDone }) {
             </div>
           </label>
         ))}
-        {!data.suggestions.length && <p className="muted">No mentors have room right now. Check back soon.</p>}
+        {!data.suggestions.length && <p className="muted">No one has room right now. Check back soon.</p>}
       </div>
 
       <h3><span className="step-num">3</span> Ask them</h3>
-      <label>A note to {pick ? first(pick.name) : 'your mentor'} <span className="muted">(optional)</span>
+      <label>A note to {pick ? first(pick.name) : 'your partner'} <span className="muted">(optional)</span>
         <textarea rows={3} value={message} onChange={(e) => setMessage(e.target.value)} maxLength={600}
           placeholder="e.g. Salaam! Would you keep me accountable this Ramadan? 15 minutes a week is plenty." />
       </label>
       <ErrorNote error={error} />
       <button className="btn" disabled={busy || !pick || !filled.length} onClick={submit}>
-        {pick ? `Ask ${first(pick.name)} to be my Ramadan mentor` : 'Pick a mentor above'}
+        {pick ? `Ask ${first(pick.name)} to be my Ramadan accountability partner` : 'Pick a partner above'}
       </button>
       {!filled.length && <p className="muted small">Add at least one goal first.</p>}
     </div>
@@ -222,13 +228,13 @@ function MentorSide({ m, data, onChange }) {
   };
   return (
     <div className="card mentorship mentor-side">
-      <PersonHead p={m.mentee} label={m.status === 'requested' ? `${first(m.mentee.name)} asked you to be their Ramadan mentor` : `You’re mentoring ${first(m.mentee.name)} this Ramadan`} />
+      <PersonHead p={m.mentee} label={m.status === 'requested' ? `${first(m.mentee.name)} asked you to be their Ramadan accountability partner` : `You’re mentoring ${first(m.mentee.name)} this Ramadan`} />
       {m.message && <p className="quote">{m.message}</p>}
       <Goals goals={m.goals} latest={latestStatus(m)} />
       <ErrorNote error={error} />
       {m.status === 'requested' ? (
         <div className="row actions">
-          <button className="btn" onClick={() => respond(true)}>Yes, I’ll mentor {first(m.mentee.name)}</button>
+          <button className="btn" onClick={() => respond(true)}>Yes, I’ll be {first(m.mentee.name)}’s partner</button>
           <button className="btn ghost" onClick={() => respond(false)}>I can’t this year</button>
         </div>
       ) : (

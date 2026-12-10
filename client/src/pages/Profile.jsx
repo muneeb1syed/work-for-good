@@ -62,7 +62,7 @@ function SignInMethods({ onVerified }) {
     </div>
   );
 }
-import { CADENCES, INTEREST_SUGGESTIONS, MATCH_STYLES, SKILL_SUGGESTIONS } from '../content.js';
+import { INTEREST_SUGGESTIONS, MATCH_STYLES, SKILL_SUGGESTIONS } from '../content.js';
 
 export default function Profile() {
   const { me, refresh } = useMe();
@@ -99,15 +99,13 @@ export default function Profile() {
         </div>
         <div className="card inline-form">
           <h4>Coffee chats</h4>
-          <div className="seg small">
-            {CADENCES.map((c) => <button key={c.id} className={f.cadence === c.id ? 'on' : ''} onClick={() => set('cadence', c.id)}>{c.label}</button>)}
-          </div>
+          <p className="muted small">One coffee chat a month, matched by the style you choose below.</p>
           <select value={f.match_style} onChange={(e) => set('match_style', e.target.value)}>
             {MATCH_STYLES.map((s) => <option key={s.id} value={s.id}>{s.label}: {s.desc}</option>)}
           </select>
           <h4>Skills</h4><ChipPicker value={f.skills} onChange={(v) => set('skills', v)} suggestions={SKILL_SUGGESTIONS.slice(0, 12)} />
-          <h4>Can mentor in</h4><ChipPicker value={f.can_mentor} onChange={(v) => set('can_mentor', v)} suggestions={[]} />
-          <h4>Want to learn</h4><ChipPicker value={f.wants_to_learn} onChange={(v) => set('wants_to_learn', v)} suggestions={[]} />
+          <h4>Happy to talk about</h4><ChipPicker value={f.can_mentor} onChange={(v) => set('can_mentor', v)} suggestions={[]} />
+          <h4>Curious about</h4><ChipPicker value={f.wants_to_learn} onChange={(v) => set('wants_to_learn', v)} suggestions={[]} />
           <h4>Cares about</h4><ChipPicker value={f.interests} onChange={(v) => set('interests', v)} suggestions={INTEREST_SUGGESTIONS.slice(0, 8)} />
         </div>
       </div>

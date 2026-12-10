@@ -4,9 +4,9 @@ import { api } from '../api.js';
 import { useMe } from '../App.jsx';
 import { Brand } from '../brand.jsx';
 import { ChipPicker, ErrorNote, Reminder, kindLabel } from '../components.jsx';
-import { REMINDERS, SKILL_SUGGESTIONS, INTEREST_SUGGESTIONS, MATCH_STYLES, CADENCES, ORG_KINDS, JOURNEY, MISSED_CHAT_LIMIT } from '../content.js';
+import { REMINDERS, SKILL_SUGGESTIONS, INTEREST_SUGGESTIONS, MATCH_STYLES, ORG_KINDS, JOURNEY, MISSED_CHAT_LIMIT } from '../content.js';
 
-const STEPS = ['Welcome', 'Where you serve', 'About you', 'What you know', 'Coffee chats'];
+const STEPS = ['Welcome', 'Your communities', 'About you', 'What you know', 'Coffee chats'];
 const STEP_REMINDER = [REMINDERS[1], REMINDERS[6], REMINDERS[5], REMINDERS[4], REMINDERS[0]];
 const thisYear = new Date().getFullYear();
 
@@ -27,7 +27,7 @@ export default function Onboarding() {
     can_mentor: me.can_mentor || [],
     wants_to_learn: me.wants_to_learn || [],
     interests: me.interests || [],
-    cadence: me.cadence || 'weekly',
+    cadence: 'monthly',
     match_style: me.match_style || 'balanced',
     memberships: (() => {
       // Arrived from an organization's invite link? Start with that org.
@@ -44,9 +44,9 @@ export default function Onboarding() {
 
   const canNext = [
     form.name.trim().length > 1,
-    form.memberships.length > 0,
-    form.headline.trim() && form.community_work.trim(),
-    form.skills.length > 0 && (form.can_mentor.length > 0 || form.wants_to_learn.length > 0),
+    true, // organizations are optional: you don't need to serve anywhere yet
+    form.headline.trim() && form.interests.length > 0,
+    form.skills.length + form.can_mentor.length + form.wants_to_learn.length > 0,
     true,
   ][step];
 
@@ -75,11 +75,11 @@ export default function Onboarding() {
             <>
               <h2>Assalamu alaikum{form.name ? `, ${form.name.split(' ')[0]}` : ''}.</h2>
               <p>
-                Work for Good is for anyone who’s service-minded. It starts with something small: a coffee chat with
-                another Muslim volunteer, about whatever you’re curious about.
+                Work for Good is for anyone who’s service-minded, whether you serve somewhere already or haven’t started
+                yet. It starts with something small: a coffee chat with another member, about whatever you’re curious about.
               </p>
               <Journey />
-              <p className="small muted">🌙 Once a year, the people you’ve met become your Ramadan accountability mentors.</p>
+              <p className="small muted">🌙 Once a year, the people you’ve met help keep you accountable through Ramadan.</p>
               <p>Three minutes of setup, then you get your first coffee-chat match.</p>
               <label>What should people call you?<input value={form.name} onChange={(e) => set('name', e.target.value)} /></label>
             </>
@@ -93,34 +93,31 @@ export default function Onboarding() {
               <label>LinkedIn <span className="muted">(optional)</span>
                 <input value={form.linkedin_url} onChange={(e) => set('linkedin_url', e.target.value)} placeholder="linkedin.com/in/your-name" />
               </label>
-              <label>What have you done in the Muslim community?
-                <textarea rows={4} value={form.community_work} onChange={(e) => set('community_work', e.target.value)}
-                  placeholder="e.g. Taught 3rd grade at our masjid's Sunday school for 4 years, and now help run our chapter's Ramadan iftars." />
+              <h4>What would you like to talk about?</h4>
+              <p className="muted small">Pick a few. Your matches see these, so they know where to start.</p>
+              <ChipPicker value={form.interests} onChange={(v) => set('interests', v)} suggestions={INTEREST_SUGGESTIONS} />
+              <label>Anything you’ve done in the community? <span className="muted">(optional)</span>
+                <textarea rows={3} value={form.community_work} onChange={(e) => set('community_work', e.target.value)}
+                  placeholder="e.g. Helped at our masjid’s Ramadan iftars, or nothing yet. That’s fine too." />
               </label>
             </>
           )}
           {step === 3 && (
             <>
-              <h2>What you know, and what you’re hoping to learn</h2>
+              <h2>What you know, and what you’re curious about</h2>
+              <p className="muted small">Everyone has something to learn and something to share. Add at least one.</p>
               <h4>Your skills</h4>
               <ChipPicker value={form.skills} onChange={(v) => set('skills', v)} suggestions={SKILL_SUGGESTIONS.slice(0, 16)} />
-              <h4>I can mentor others in…</h4>
+              <h4>I’m happy to talk about…</h4>
               <ChipPicker value={form.can_mentor} onChange={(v) => set('can_mentor', v)} suggestions={unique([...form.skills, ...SKILL_SUGGESTIONS.slice(0, 8)])} />
-              <h4>I want to learn…</h4>
+              <h4>I’m curious about…</h4>
               <ChipPicker value={form.wants_to_learn} onChange={(v) => set('wants_to_learn', v)} suggestions={unique(['Leadership', 'Fundraising', 'Public speaking', 'Career growth', ...SKILL_SUGGESTIONS.slice(0, 10)])} />
-              <h4>Causes you care about</h4>
-              <ChipPicker value={form.interests} onChange={(v) => set('interests', v)} suggestions={INTEREST_SUGGESTIONS} />
             </>
           )}
           {step === 4 && (
             <>
               <h2>How should we match you?</h2>
-              <h4>How often?</h4>
-              <div className="seg">
-                {CADENCES.map((c) => (
-                  <button type="button" key={c.id} className={form.cadence === c.id ? 'on' : ''} onClick={() => set('cadence', c.id)}>{c.label}</button>
-                ))}
-              </div>
+              <p>You’ll get one coffee-chat match a month. It’s the same match for both of you, so you each know who you’re meeting.</p>
               <h4>Who would you like to meet?</h4>
               <div className="style-grid">
                 {MATCH_STYLES.map((s) => (
@@ -130,15 +127,15 @@ export default function Onboarding() {
                 ))}
               </div>
               <div className="card ramadan-mentor-card onboard-note">
-                <strong>🌙 Coming up: your Ramadan accountability mentor</strong>
-                <p className="small">Before Ramadan you’ll pick one mentor, set up to three goals together and check in weekly through the month. It’s a one-time program. You’ll find it on your home page.</p>
+                <strong>🌙 Coming up: your Ramadan accountability partner</strong>
+                <p className="small">Before Ramadan you’ll pick one partner, set up to three goals together and check in weekly through the month. It’s a one-time program. You’ll find it on your home page.</p>
               </div>
               <div className="card house-rules">
                 <h4>How matches work</h4>
                 <ul className="small">
-                  <li>You and your match are paired with each other for the round. You both see the same match.</li>
+                  <li>One match a month. You and your match are paired with each other, so you both see the same match.</li>
                   <li>There’s no skipping or rerolling. Show up for the person you’re given.</li>
-                  <li>If you miss {MISSED_CHAT_LIMIT} coffee chats without letting your match know, you’ll be removed from matching.</li>
+                  <li>Can’t make a chat? Press <strong>Can’t make it</strong> to let your match know. If you miss {MISSED_CHAT_LIMIT} of your monthly coffee chats without letting your match know, you’ll be removed from matching.</li>
                 </ul>
               </div>
               <p className="muted small">You can change all of this later from your profile.</p>
@@ -148,7 +145,7 @@ export default function Onboarding() {
           <div className="onboard-actions">
             {step > 0 ? <button className="btn ghost" onClick={() => setStep(step - 1)}>Back</button> : <span />}
             {step < STEPS.length - 1
-              ? <button className="btn" disabled={!canNext} onClick={() => setStep(step + 1)}>Continue</button>
+              ? <button className="btn" disabled={!canNext} onClick={() => setStep(step + 1)}>{step === 1 && !form.memberships.length ? 'Skip for now' : 'Continue'}</button>
               : <button className="btn" disabled={busy} onClick={finish}>{busy ? 'Finding your first match…' : 'Find my first match'}</button>}
           </div>
         </section>
@@ -194,8 +191,9 @@ function OrgStep({ orgs, value, onChange }) {
 
   return (
     <>
-      <h2>Where do you serve, or where have you served?</h2>
-      <p className="muted">Add your current organization and any you’re an alum of. Alumni are the heart of the network.</p>
+      <h2>Are you part of any Muslim organizations?</h2>
+      <p className="muted">Add a chapter, masjid, Sunday school, MSA or relief group you’re part of now or were part of before. It helps us match you with people who share it.</p>
+      {value.length === 0 && <p className="notice small">Not involved anywhere yet? That’s fine, and it’s who Work for Good is for. Press <strong>Skip for now</strong>.</p>}
       {value.map((m, i) => (
         <div key={i} className="membership-edit">
           <div className="row between">

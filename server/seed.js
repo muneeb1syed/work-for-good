@@ -77,9 +77,23 @@ const DAY = 24 * 60 * 60 * 1000;
 
 export async function seedIfEmpty() {
   const n = await one('SELECT count(*)::int AS n FROM orgs');
-  if (n.n > 0) return false;
+  if (n.n > 0) { await ensureSampleInterest(); return false; }
   await seed();
+  await ensureSampleInterest();
   return true;
+}
+
+// A few sample members raise their hands on YM Hartford's iftar need, so the
+// demo (Sara is a Hartford member) shows what an organization sees. Safe to run
+// on every start: it only adds what's missing, and only for sample members.
+async function ensureSampleInterest() {
+  const need = await one(`SELECT n.id FROM needs n JOIN orgs o ON o.id = n.org_id
+                           WHERE o.name = 'YM Hartford Chapter' AND n.title LIKE 'Iftar series%' ORDER BY n.id LIMIT 1`);
+  if (!need) return;
+  for (const name of ['Junaid Sheikh', 'Sumayyah Ibrahim']) {
+    const u = await one(`SELECT id FROM users WHERE name = $1 AND is_demo = false AND email LIKE 'sample%@workforgood.app'`, [name]);
+    if (u) await q('INSERT INTO need_interest (need_id, user_id) VALUES ($1,$2) ON CONFLICT DO NOTHING', [need.id, u.id]);
+  }
 }
 
 export async function resetSeed() {
@@ -103,7 +117,7 @@ async function seed() {
   const ids = [];
   for (const [i, p] of PEOPLE.entries()) {
     const [name, headline, city, work, skills, interests, canMentor, wantsToLearn, mems] = p;
-    const cadence = ['weekly', 'weekly', 'biweekly', 'monthly'][i % 4];
+    const cadence = 'monthly';
     const u = await one(
       `INSERT INTO users (email, password_hash, name, headline, city, community_work, skills, interests, can_mentor, wants_to_learn, cadence, onboarded)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,true) RETURNING id`,
@@ -177,7 +191,7 @@ export async function createDemoUser(email, passwordHash) {
   const demo = await one(
     `INSERT INTO users (email, password_hash, name, headline, linkedin_url, city, community_work, skills, interests,
                         can_mentor, wants_to_learn, cadence, match_style, onboarded, is_demo)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'weekly','balanced',true,true) RETURNING id`,
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'monthly','balanced',true,true) RETURNING id`,
     [
       email, passwordHash, 'Sara Malik', 'Marketing coordinator · YM Hartford volunteer', null, 'Hartford, CT',
       'Grew up at An-Noor Weekend School and taught the 2nd-grade class in college. Now helps run YM Hartford\'s Ramadan iftar series and its social media.',
@@ -193,12 +207,12 @@ export async function createDemoUser(email, passwordHash) {
            VALUES ($1,$2,'Social media & iftar volunteer','current',2023,'peer',$3,now())`, [demo.id, hartford, voucher?.user_id || null]);
   await q(`INSERT INTO memberships (user_id, org_id, role, status, since_year, until_year) VALUES ($1,$2,'2nd-grade teacher','alumni',2016,2021)`, [demo.id, await orgId('Masjid An-Noor Weekend School')]);
 
-  // Past chats so the demo shows a 3-week streak, badges and reflections.
+  // Past monthly chats so the demo shows a 3-month streak, badges and reflections.
   const now = Date.now();
   const past = [
-    ['Layla Mansour', 21, 'Layla taught at An-Noor too, so we swapped stories about the old 2nd-grade books. She offered to share the YM halaqa curriculum template for our youth nights.', 'Layla is an alum of Masjid An-Noor Weekend School (2013–2019), where you also served. Layla can mentor in Curriculum design, which you want to learn.'],
-    ['Rashid Karim', 14, 'Rashid walked me through how YM Dallas plans fundraising dinners: start sponsor asks 8 weeks out and give every table a host. Going to try it for our iftar series.', 'Rashid can mentor in Fundraising, which you want to learn. You share skills in Marketing.'],
-    ['Bilal Ahmed', 6, 'Bilal runs the Crescent Relief food-box drive. We\'re going to pair YM Hartford\'s iftar leftovers with a local pantry. Small thing, big barakah.', 'Bilal can mentor in Fundraising, which you want to learn. You both care about Ramadan iftars.'],
+    ['Layla Mansour', 66, 'Layla taught at An-Noor too, so we swapped stories about the old 2nd-grade books. She offered to share the YM halaqa curriculum template for our youth nights.', 'Layla is an alum of Masjid An-Noor Weekend School (2013–2019), where you also served. Layla knows about Curriculum design, which you\'re curious about.'],
+    ['Rashid Karim', 36, 'Rashid walked me through how YM Dallas plans fundraising dinners: start sponsor asks 8 weeks out and give every table a host. Going to try it for our iftar series.', 'Rashid knows about Fundraising, which you\'re curious about. You share skills in Marketing.'],
+    ['Bilal Ahmed', 6, 'Bilal runs the Crescent Relief food-box drive. We\'re going to pair YM Hartford\'s iftar leftovers with a local pantry. Small thing, big barakah.', 'Bilal knows about Fundraising, which you\'re curious about. You both care about Ramadan iftars.'],
   ];
   for (const [name, daysAgo, reflection, reason] of past) {
     const when = new Date(now - daysAgo * DAY);
@@ -213,11 +227,11 @@ export async function createDemoUser(email, passwordHash) {
   await q(
     `INSERT INTO matches (user_a, user_b, source, reason, status, scheduled_at)
      VALUES ($1,$2,'request',$3,'scheduled',$4)`,
-    [await byName('Noor Abdullah'), demo.id, 'Noor wants to learn Fundraising and Career growth. You both care about Ramadan iftars.', new Date(now + 3 * DAY).toISOString()]
+    [await byName('Noor Abdullah'), demo.id, 'Noor is curious about Fundraising and Career growth. You both care about Ramadan iftars.', new Date(now + 3 * DAY).toISOString()]
   );
   await q(
     `INSERT INTO matches (user_a, user_b, source, reason, status) VALUES ($1,$2,'request',$3,'suggested')`,
-    [await byName('Daniyal Mirza'), demo.id, 'Daniyal is a teen teaching assistant at a weekend school, like you were. He wants to learn Career growth and Public speaking.']
+    [await byName('Daniyal Mirza'), demo.id, 'Daniyal is a teen teaching assistant at a weekend school, like you were. He\'s curious about Career growth and Public speaking.']
   );
   // Sara hasn't picked her own Ramadan mentor yet (that's for the judge to try),
   // but Noor has asked Sara to be hers, to show the mentor side.

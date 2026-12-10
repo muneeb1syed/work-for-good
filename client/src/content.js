@@ -29,7 +29,7 @@ export const REMINDERS = [
   {
     text: 'The religion is sincere counsel (naṣīḥah).',
     source: 'Ṣaḥīḥ Muslim 55',
-    note: 'Mentorship is naṣīḥah: honest, caring advice.',
+    note: 'A good conversation is naṣīḥah: honest, caring advice, given both ways.',
   },
   {
     text: 'The believers are like a building, each part strengthening the other.',
@@ -54,26 +54,43 @@ export const JOURNEY = [
 
 // Shown in onboarding and on the Ramadan page.
 export const MISSED_CHAT_LIMIT = 4;
+// General questions, shown on the landing page.
+export const FAQ = [
+  {
+    q: 'Why isn’t there a mentor or mentee label?',
+    a: 'Everyone has something to learn, and everyone has something to teach. We believe in letting people talk together as equals, so there are no mentors or mentees here, just two members having a conversation. Each of you shares what you know and asks about what you’re curious about.',
+  },
+  {
+    q: 'Do I need to volunteer somewhere already?',
+    a: 'No. Work for Good is for anyone who’s service-minded, including people who haven’t found their place yet. A coffee chat is the easiest way to start.',
+  },
+  {
+    q: 'What do we talk about?',
+    a: 'Whatever you like: career advice, a city you might move to, the work someone does, or the weather. The topic matters less than the connection.',
+  },
+];
+
+// Shown on the Ramadan page and the landing page.
 export const RAMADAN_FAQ = [
   {
-    q: 'Why is the Ramadan mentor a one-time program?',
-    a: 'It runs once a year, for the month of Ramadan only: one mentor, up to three goals, a kickoff call and a weekly check-in. Keeping it short and once a year keeps it special and easy to say yes to.',
+    q: 'Why is the Ramadan accountability partner a one-time program?',
+    a: 'It runs once a year, for the month of Ramadan only: one partner, up to three goals, a kickoff call and a weekly check-in. Keeping it short and once a year keeps it special and easy to say yes to.',
   },
   {
     q: 'Why does it need me to use the app all year?',
-    a: 'Accountability only works with someone you already trust. The coffee chats you have through the year are how you meet that person. People you’ve already met are suggested first when you choose a mentor, so the program works because the network was built before Ramadan started.',
+    a: 'Accountability only works with someone you already trust. The coffee chats you have through the year are how you meet that person. People you’ve already met are suggested first when you choose a partner, so the program works because the network was built before Ramadan started.',
   },
   {
-    q: 'Who can be my mentor?',
-    a: 'Anyone in the network who says yes. Suggestions are ranked by who can help with what you want to grow in, and by people you’ve already had coffee with.',
+    q: 'Who can be my partner?',
+    a: 'Anyone in the network who says yes. People you’ve already had coffee with come first.',
   },
   {
-    q: 'Can I mentor someone and have a mentor too?',
-    a: 'Yes. You pick one mentor for yourself, and you can say yes to people who ask you.',
+    q: 'Can I be someone’s partner and have my own?',
+    a: 'Yes. You pick one partner for yourself, and you can say yes to people who ask you.',
   },
   {
     q: 'What happens after Ramadan?',
-    a: 'The program ends with the month. Your coffee chats keep going at the pace you chose, so you’re already connected when next Ramadan comes.',
+    a: 'The program ends with the month. Your coffee chats keep going every month, so you’re already connected when next Ramadan comes.',
   },
 ];
 
@@ -94,6 +111,7 @@ export const SKILL_SUGGESTIONS = [
 ];
 
 export const INTEREST_SUGGESTIONS = [
+  'Career advice', 'Moving to a new city', 'Travel', 'Getting more involved', 'Starting a project',
   'Ramadan iftars', 'Youth programs', 'Islamic education', 'Food drives', 'Sisters\' programs',
   'Mental health', 'Career growth', 'Tech for good', 'Refugee support', 'Dawah', 'Seerah',
   'Interfaith work', 'Sports', 'Entrepreneurship',
@@ -101,16 +119,15 @@ export const INTEREST_SUGGESTIONS = [
 
 export const MATCH_STYLES = [
   { id: 'balanced', label: 'Balanced', desc: 'A bit of everything, the best overall fit' },
-  { id: 'learn', label: 'Find me a mentor', desc: 'People who can teach what I want to learn' },
-  { id: 'mentor', label: 'Let me mentor', desc: 'People who want to learn what I know' },
-  { id: 'similar', label: 'Similar work', desc: 'People doing my kind of service elsewhere' },
+  { id: 'learn', label: 'Help me learn', desc: 'People who know about what I’m curious about' },
+  { id: 'mentor', label: 'Let me share', desc: 'People curious about what I know' },
+  { id: 'similar', label: 'Similar work', desc: 'People doing my kind of work or service elsewhere' },
   { id: 'interests', label: 'Shared interests', desc: 'People who care about the same causes' },
   { id: 'random', label: 'Surprise me', desc: 'Anyone in the network, at random' },
 ];
 
+// Coffee chats are monthly for everyone.
 export const CADENCES = [
-  { id: 'weekly', label: 'Weekly' },
-  { id: 'biweekly', label: 'Every 2 weeks' },
   { id: 'monthly', label: 'Monthly' },
 ];
 

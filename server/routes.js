@@ -7,8 +7,8 @@ import { statsFor } from './stats.js';
 import { createDemoUser } from './seed.js';
 import { writeReason } from './ai.js';
 import { mountAuth, verifyByEmailDomains } from './auth.js';
-import { weeklyEmailFor, emailEnabled } from './email.js';
-import { mountRamadan, mentorshipFor, mentorshipView, currentWeek, RAMADAN_YEAR } from './ramadan.js';
+import { matchEmailFor, emailEnabled, notifyCantMakeIt, notifyNeedInterest } from './email.js';
+import { mountRamadan, mentorshipFor, mentorshipView, currentWeek, RAMADAN_YEAR, chatsDone, UNLOCK_CHATS } from './ramadan.js';
 
 export const api = express.Router();
 const COOKIE = 'wfg_session';
@@ -84,7 +84,8 @@ async function sessionUserId(req) {
 
 async function matchView(m, meId) {
   const otherId = m.user_a === meId ? m.user_b : m.user_a;
-  const [other] = await withMemberships(await q('SELECT * FROM users WHERE id = $1', [otherId]));
+  const otherRow = await one('SELECT * FROM users WHERE id = $1', [otherId]);
+  const [other] = await withMemberships([otherRow]);
   const refl = await q(
     `SELECT r.*, u.name AS author FROM reflections r JOIN users u ON u.id = r.user_id
       WHERE r.match_id = $1 ORDER BY r.created_at`,
@@ -94,7 +95,15 @@ async function matchView(m, meId) {
   const flip = m.user_b === meId && m.source === 'suggested' && m.reason_b;
   const view = flip ? { ...m, reason: m.reason_b, reason_ai: m.reason_b_ai } : m;
   delete view.reason_b; delete view.reason_b_ai;
-  return { ...view, other, reflections: refl, initiated_by_me: m.user_a === meId };
+  // Matched people can reach each other: a monthly match is fixed for both, and a
+  // direct request once it's accepted. Sample and demo members have no real inbox.
+  const connected = m.source === 'suggested' || m.status !== 'suggested';
+  const sample = otherRow.is_demo || /@workforgood\.app$/i.test(otherRow.email || '');
+  const contact = connected ? { email: sample ? null : otherRow.email, sample } : null;
+  const cantMake = m.cant_make_it_by
+    ? { by_me: m.cant_make_it_by === meId, note: m.cant_make_it_note, at: m.cant_make_it_at }
+    : null;
+  return { ...view, other, contact, cant_make_it: cantMake, reflections: refl, initiated_by_me: m.user_a === meId };
 }
 
 // ---------- auth ----------
@@ -163,7 +172,7 @@ async function updateProfile(userId, body) {
   for (const f of LIST_FIELDS) {
     if (f in body) { vals.push(cleanList(body[f])); sets.push(`${f} = $${vals.length}`); }
   }
-  if ('cadence' in body && ['weekly', 'biweekly', 'monthly'].includes(body.cadence)) {
+  if ('cadence' in body && body.cadence === 'monthly') {
     vals.push(body.cadence); sets.push(`cadence = $${vals.length}`);
   }
   if ('match_style' in body && ['balanced', 'similar', 'learn', 'mentor', 'interests', 'random'].includes(body.match_style)) {
@@ -357,7 +366,7 @@ async function ramadanSummary(userId) {
       WHERE r.ramadan_year = $1 AND r.mentor_id = $2 AND r.status = 'requested'`,
     [RAMADAN_YEAR, userId]
   );
-  return { current_week: currentWeek(), mine: mine ? await mentorshipView(mine) : null, asks };
+  return { current_week: currentWeek(), mine: mine ? await mentorshipView(mine) : null, asks, chats_done: await chatsDone(userId), unlock_after: UNLOCK_CHATS };
 }
 
 // ---------- home / matches ----------
@@ -386,11 +395,11 @@ api.get('/home', requireAuth, wrap(async (req, res) => {
   });
 }));
 
-// Preview of this round's weekly match email, as the signed-in person would get it.
+// Preview of this round's monthly match email, as the signed-in person would get it.
 api.get('/email/preview', requireAuth, wrap(async (req, res) => {
-  const mail = await weeklyEmailFor(req.userId);
+  const mail = await matchEmailFor(req.userId);
   if (!mail) return res.status(404).send('No match this round yet, so there is no email to preview.');
-  const note = `<div style="font-family:Arial,sans-serif;font-size:13px;background:#16294F;color:#fff;padding:10px 16px">Preview of the weekly email · Subject: <strong>${mail.subject.replace(/</g, '&lt;')}</strong>${emailEnabled() ? '' : ' · Sending is off until an email key is set'}</div>`;
+  const note = `<div style="font-family:Arial,sans-serif;font-size:13px;background:#16294F;color:#fff;padding:10px 16px">Preview of the monthly email · Subject: <strong>${mail.subject.replace(/</g, '&lt;')}</strong>${emailEnabled() ? '' : ' · Sending is off until an email key is set'}</div>`;
   res.set('Content-Type', 'text/html; charset=utf-8');
   res.send(mail.html.replace(/(<body[^>]*>)/, `$1${note}`));
 }));
@@ -437,12 +446,12 @@ api.post('/matches/:id/accept', requireAuth, wrap(async (req, res) => {
   res.json(await matchView(await one('SELECT * FROM matches WHERE id=$1', [m.id]), req.userId));
 }));
 
-// Weekly matches can't be skipped or swapped. The only thing you can turn down
+// Monthly matches can't be skipped or swapped. The only thing you can turn down
 // is a direct chat request someone else sent you.
 api.post('/matches/:id/decline', requireAuth, wrap(async (req, res) => {
   const m = await myMatch(req, res); if (!m) return;
   if (m.source !== 'request' || m.user_b !== req.userId || m.status !== 'suggested') {
-    return res.status(400).json({ error: "Weekly matches can't be skipped" });
+    return res.status(400).json({ error: "Monthly matches can't be skipped" });
   }
   await q(`UPDATE matches SET status = 'skipped' WHERE id = $1`, [m.id]);
   res.json({ ok: true });
@@ -455,6 +464,19 @@ api.post('/matches/:id/schedule', requireAuth, wrap(async (req, res) => {
   let link = str(req.body.meeting_link, 300);
   if (link && !/^https?:\/\//i.test(link)) link = `https://${link}`;
   await q(`UPDATE matches SET status = 'scheduled', scheduled_at = $2, meeting_link = $3 WHERE id = $1`, [m.id, when.toISOString(), link]);
+  res.json(await matchView(await one('SELECT * FROM matches WHERE id=$1', [m.id]), req.userId));
+}));
+
+// "Can't make it": tells your match you can't meet this round, with an optional
+// note. A chat missed this way has an excuse, so it doesn't count toward the
+// missed-chats limit.
+api.post('/matches/:id/cant-make-it', requireAuth, wrap(async (req, res) => {
+  const m = await myMatch(req, res); if (!m) return;
+  if (m.status === 'done') return res.status(400).json({ error: 'This chat already happened' });
+  const note = str(req.body.note, 500);
+  await q(`UPDATE matches SET cant_make_it_by = $2, cant_make_it_note = $3, cant_make_it_at = now() WHERE id = $1`, [m.id, req.userId, note]);
+  const otherId = m.user_a === req.userId ? m.user_b : m.user_a;
+  notifyCantMakeIt(req.userId, otherId, note).catch((e) => console.warn('[email]', e.message));
   res.json(await matchView(await one('SELECT * FROM matches WHERE id=$1', [m.id]), req.userId));
 }));
 
@@ -546,10 +568,21 @@ api.get('/needs', requireAuth, wrap(async (req, res) => {
   );
   const mySkills = new Set([...(me.skills || []), ...(me.can_mentor || [])].map((s) => s.toLowerCase()));
   const myOrgs = new Set(me.memberships.map((m) => m.org_id));
+  // Members of the posting organization see who raised a hand, and how to reach them.
+  const mineIds = rows.filter((n) => myOrgs.has(n.org_id)).map((n) => n.id);
+  const helpers = mineIds.length ? await q(
+    `SELECT i.need_id, u.id, u.name, u.headline, u.email, u.is_demo FROM need_interest i JOIN users u ON u.id = i.user_id
+      WHERE i.need_id = ANY($1::int[]) ORDER BY i.need_id, u.name`, [mineIds]) : [];
   for (const n of rows) {
     n.matching_skills = (n.skills || []).filter((s) => mySkills.has(s.toLowerCase()));
     n.my_org = myOrgs.has(n.org_id);
     n.fit = n.matching_skills.length * 2 + (n.my_org ? 1 : 0);
+    if (n.my_org) {
+      n.helpers = helpers.filter((h) => h.need_id === n.id).map((h) => ({
+        id: h.id, name: h.name, headline: h.headline,
+        email: h.is_demo || /@workforgood\.app$/i.test(h.email || '') ? null : h.email,
+      }));
+    }
   }
   rows.sort((a, b) => b.fit - a.fit || new Date(b.created_at) - new Date(a.created_at));
   res.json(rows);
@@ -572,7 +605,10 @@ api.post('/needs', requireAuth, wrap(async (req, res) => {
 api.post('/needs/:id/interest', requireAuth, wrap(async (req, res) => {
   const existing = await one('SELECT 1 FROM need_interest WHERE need_id = $1 AND user_id = $2', [req.params.id, req.userId]);
   if (existing) await q('DELETE FROM need_interest WHERE need_id = $1 AND user_id = $2', [req.params.id, req.userId]);
-  else await q('INSERT INTO need_interest (need_id, user_id) VALUES ($1,$2) ON CONFLICT DO NOTHING', [req.params.id, req.userId]);
+  else {
+    await q('INSERT INTO need_interest (need_id, user_id) VALUES ($1,$2) ON CONFLICT DO NOTHING', [req.params.id, req.userId]);
+    notifyNeedInterest(parseInt(req.params.id, 10), req.userId).catch((e) => console.warn('[email]', e.message));
+  }
   res.json({ interested: !existing });
 }));
 

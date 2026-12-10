@@ -60,8 +60,8 @@ export async function statsFor(user) {
     { id: 'reflect', icon: '📝', name: 'Reflective', desc: 'Wrote 3 chat reflections', earned: reflections[0].n >= 3 },
     { id: 'giver', icon: '🤲', name: 'Gave Back', desc: 'Raised your hand for an organization need', earned: gave[0].n >= 1 },
     { id: 'ten', icon: '🌟', name: 'Ten Connections', desc: 'Completed 10 coffee chats', earned: total >= 10 },
-    { id: 'accountable', icon: '🌙', name: 'Accountable', desc: 'Set up a Ramadan mentor and goals for the month', earned: ram.mentee >= 1 },
-    { id: 'mentor', icon: '🏮', name: 'Ramadan Mentor', desc: 'Agreed to mentor someone through Ramadan', earned: ram.mentor >= 1 },
+    { id: 'accountable', icon: '🌙', name: 'Accountable', desc: 'Set up a Ramadan accountability partner and goals for the month', earned: ram.mentee >= 1 },
+    { id: 'mentor', icon: '🏮', name: 'Ramadan Partner', desc: 'Agreed to be someone’s accountability partner through Ramadan', earned: ram.mentor >= 1 },
   ];
 
   return {

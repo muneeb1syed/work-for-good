@@ -78,11 +78,11 @@ export function scorePair(me, them, style = 'balanced') {
   const N = firstName(them.name);
   if (learn.length) {
     score += w.learn * learn.length;
-    parts.push({ s: w.learn * learn.length, t: `${N} can mentor in ${list(learn)}, which you want to learn` });
+    parts.push({ s: w.learn * learn.length, t: `${N} knows about ${list(learn)}, which you're curious about` });
   }
   if (mentor.length) {
     score += w.mentor * mentor.length;
-    parts.push({ s: w.mentor * mentor.length, t: `${N} wants to learn ${list(mentor)}, and you can help` });
+    parts.push({ s: w.mentor * mentor.length, t: `${N} is curious about ${list(mentor)}, which you know about` });
   }
   if (alumniBridge) {
     score += w.alumni * 2;
@@ -197,7 +197,7 @@ export function currentMatch(userId) {
 // written from each side.
 async function findOrCreateMatch(userId) {
   const me = await loadProfile(userId);
-  const key = periodKey(me.cadence);
+  const key = periodKey(me.cadence || 'monthly');
   let m = await one(
     `SELECT * FROM matches WHERE source = 'suggested' AND (user_a = $1 OR user_b = $1)
         AND period_key = ANY($2::text[])

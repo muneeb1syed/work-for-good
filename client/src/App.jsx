@@ -71,7 +71,7 @@ function Shell({ children }) {
   const links = [
     ['/home', 'Home', '🏠'],
     ['/chats', 'Coffee chats', '☕'],
-    ['/ramadan', 'Ramadan mentor', '🌙'],
+    ['/ramadan', 'Ramadan partner', '🌙'],
     ['/network', 'Network', '🧭'],
     ['/give', 'Give back', '🤲'],
   ];

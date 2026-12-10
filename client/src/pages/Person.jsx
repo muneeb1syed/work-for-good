@@ -77,8 +77,8 @@ export default function Person() {
           {p.community_work && <><h4>In the community</h4><p>{p.community_work}</p></>}
         </div>
         <div className="card">
-          <h4>Can mentor in</h4><Chips items={p.can_mentor} tone="green" highlight={learnFromThem} />
-          <h4>Wants to learn</h4><Chips items={p.wants_to_learn} tone="amber" highlight={helpThem} />
+          <h4>Happy to talk about</h4><Chips items={p.can_mentor} tone="green" highlight={learnFromThem} />
+          <h4>Curious about</h4><Chips items={p.wants_to_learn} tone="amber" highlight={helpThem} />
           <h4>Skills</h4><Chips items={p.skills} />
           <h4>Cares about</h4><Chips items={p.interests} />
           {(learnFromThem.length > 0 || helpThem.length > 0) && <p className="muted small">Highlighted: where your goals line up.</p>}

@@ -158,10 +158,19 @@ CREATE TABLE IF NOT EXISTS demo_vouches (
 -- Whoever adds an organization is its founder and is verified for it automatically.
 ALTER TABLE orgs ADD COLUMN IF NOT EXISTS created_by INTEGER REFERENCES users(id) ON DELETE SET NULL;
 
--- One weekly match email per person per matching round.
+-- One match email per person per matching round.
 CREATE TABLE IF NOT EXISTS email_log (
   user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   period_key TEXT NOT NULL,
   sent_at TIMESTAMPTZ DEFAULT now(),
   PRIMARY KEY (user_id, period_key)
 );
+
+-- Coffee chats are monthly for everyone (Dec 10).
+ALTER TABLE users ALTER COLUMN cadence SET DEFAULT 'monthly';
+UPDATE users SET cadence = 'monthly' WHERE cadence IS DISTINCT FROM 'monthly';
+
+-- "Can't make it": the person who let their match know, and why.
+ALTER TABLE matches ADD COLUMN IF NOT EXISTS cant_make_it_by INT REFERENCES users(id) ON DELETE SET NULL;
+ALTER TABLE matches ADD COLUMN IF NOT EXISTS cant_make_it_note TEXT;
+ALTER TABLE matches ADD COLUMN IF NOT EXISTS cant_make_it_at TIMESTAMPTZ;

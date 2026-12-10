@@ -8,11 +8,12 @@ changes anyone else's copy.
 
 ![Landing page](screens/1-landing.jpg)
 
-> "Muslim volunteers already serve all year, in YM chapters, Sunday schools and MSAs. But when they need advice,
-> a mentor or a hand for Ramadan, the people who could help are scattered across chapters and graduating classes.
-> Work for Good keeps that network alive all year, so when Ramadan comes everyone is already connected."
+> "Lots of Muslims want to serve their community, but the usual way in is a big commitment to one
+> organization, so many never start and others drift away. Work for Good starts smaller: one coffee chat a
+> month with another service-minded Muslim, about anything. Spend time around people doing the work, and you
+> start to feel part of something bigger."
 
-Point at the three steps: tell us how you serve, meet someone each week, give back.
+Point at the three steps: tell us what you care about, meet someone each month, find your way to serve.
 
 ## 0:30 Sign-in (optional)
 
@@ -24,26 +25,26 @@ Point at the three steps: tell us how you serve, meet someone each week, give ba
 
 Press **Try the demo**.
 
-## 0:45 This week's coffee chat (Home)
+## 0:45 This month's coffee chat (Home)
 
 ![Home](screens/3-home.jpg)
 
-- **Your coffee chat this week:** one person per round. There's no skip or reroll; you show up for the person you're given.
+- **Your coffee chat this month:** one person a month, and you're each other's match. There's no skip or reroll; you show up for the person you're given.
 - **Why you two should meet:** a one- or two-sentence note written by AI from both profiles (with a template fallback).
 - **Verified badges:** Fatima's An-Noor affiliation shows *Current* and *✓ Verified*, vouched for by a fellow member.
 - **Countdown:** "The whole year is preparation for Ramadan."
 
 Press **I'm in, let's chat** to show the calendar invite.
 
-## 1:30 The highlight: Ramadan accountability mentor
+## 1:30 Once a year: Ramadan accountability partner
 
-![Ramadan mentor](screens/4-ramadan-mentor.jpg)
+![Ramadan partner](screens/4-ramadan-mentor.jpg)
 
-> "Once a year, everyone picks one mentor for Ramadan. Up to three goals, a kickoff before Ramadan, and a
+> "Once a year, everyone picks one accountability partner for Ramadan, from the people they've met over coffee. Up to three goals, a kickoff before Ramadan, and a
 > weekly check-in. It's a one-time program, so it stays special."
 
-- Noor has asked Sara to be her mentor, with three goals. Press **Yes, I'll mentor Noor**.
-- Scroll down to show Sara choosing her own mentor, ranked by who can help with what she wants to grow in.
+- Noor has asked Sara to be her partner, with three goals. Press **Yes, I'll be Noor's partner**.
+- Scroll down to show Sara choosing her own partner, starting with people she's already had coffee with.
 
 ## 2:15 Network and affiliations
 

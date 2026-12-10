@@ -21,7 +21,7 @@ export default function GiveBack() {
   return (
     <div>
       <h1>Give back</h1>
-      <p className="muted">Chapters, schools and national teams post what they need. Needs that match your skills come first.</p>
+      <p className="muted">Organizations post roles and projects they need help with. Raise your hand and they can reach you. Needs that match your skills come first.</p>
       <Reminder r={REMINDERS[2]} compact />
       <div className="row between">
         <h3 className="section-title">Open needs</h3>
@@ -48,6 +48,21 @@ export default function GiveBack() {
               {n.i_am_interested ? '✓ You raised your hand' : '🤲 I can help'}
             </button>
           </div>
+          {n.i_am_interested && !n.my_org && (
+            <p className="notice small">{n.org_name}’s members can now see that you raised your hand, along with your email, so they can reach out.</p>
+          )}
+          {n.my_org && (
+            <div className="helpers">
+              <h5>Who raised a hand {n.helpers?.length ? `(${n.helpers.length})` : ''}</h5>
+              {!n.helpers?.length && <p className="muted small">No one yet. You’re seeing this because you’re part of {n.org_name}.</p>}
+              {n.helpers?.map((h) => (
+                <div key={h.id} className="helper small">
+                  <Link to={`/people/${h.id}`}><strong>{h.name}</strong></Link>{h.headline ? ` · ${h.headline}` : ''}
+                  {' · '}{h.email ? <a href={`mailto:${h.email}?subject=${encodeURIComponent(n.title)}`}>{h.email}</a> : <span className="muted">sample member</span>}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       ))}
     </div>
