@@ -151,6 +151,11 @@ export default function Onboarding() {
         <div className="progress">
           {STEPS.map((s, i) => <span key={s} className={i <= step ? 'on' : ''} title={s} />)}
         </div>
+        <button type="button" className="btn ghost small" onClick={async () => {
+          await api('/auth/logout', { method: 'POST' });
+          sessionStorage.removeItem('wfg_guided_demo');
+          window.location.assign('/');
+        }}>{guided ? 'Exit demo' : 'Log out'}</button>
       </div>
       <div className="onboard-grid">
         <section className="card onboard-card">
