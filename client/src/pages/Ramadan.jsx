@@ -132,7 +132,7 @@ function Goals({ goals, latest = [] }) {
 
 function Setup({ data, onDone }) {
   const [goals, setGoals] = useState(['', '', '']);
-  const [pick, setPick] = useState(null);
+  const [pick, setPick] = useState(data.suggestions?.[0] || null);
   const [message, setMessage] = useState('');
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -171,10 +171,10 @@ function Setup({ data, onDone }) {
         ))}
       </div>
 
-      <h3><span className="step-num">2</span> Choose one partner</h3>
-      <p className="muted small">Ranked by people you’ve already had coffee with, and who knows about what you’re curious about. You only get one, so choose someone you’ll actually call.</p>
+      <h3><span className="step-num">2</span> Your accountability partner</h3>
+      <p className="muted small">You get one partner for the month. We suggest the best fit: someone you’ve already had coffee with, who knows about what you’re curious about.</p>
       <div className="mentor-options">
-        {data.suggestions.map((s) => (
+        {data.suggestions.slice(0, 1).map((s) => (
           <label key={s.id} className={`mentor-option ${pick?.id === s.id ? 'picked' : ''}`}>
             <input type="radio" name="mentor" checked={pick?.id === s.id} onChange={() => setPick(s)} />
             <Avatar name={s.name} size={44} />

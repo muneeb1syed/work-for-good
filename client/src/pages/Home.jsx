@@ -79,7 +79,6 @@ export default function Home() {
                   <strong>{stats.streak}</strong>
                   <span>{stats.cadence === 'monthly' ? 'month' : stats.cadence === 'biweekly' ? 'two-week' : 'week'} streak</span>
                 </div>
-                <div className="points"><strong>{stats.points}</strong><span>points</span></div>
               </div>
             </div>
 

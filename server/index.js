@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { initDb, exec } from './db.js';
 import { seedIfEmpty, resetSeed } from './seed.js';
+import { scrubDb } from './scrub.js';
 import { api } from './routes.js';
 import { sendMatchEmails, startMatchEmailJob } from './email.js';
 
@@ -15,6 +16,7 @@ await initDb();
 await exec(fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8'));
 if (process.argv.includes('--reset-seed')) await resetSeed();
 else await seedIfEmpty();
+await scrubDb();
 if (process.argv.includes('--send-monthly')) console.log('[email]', await sendMatchEmails());
 if (process.argv.includes('--exit')) process.exit(0);
 

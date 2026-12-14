@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api.js';
 import { useMe } from '../App.jsx';
-import { ChipPicker, Chips, ErrorNote, Loading, Reminder, fmtAgo, kindLabel } from '../components.jsx';
+import { ChipPicker, Chips, ErrorNote, Loading, Reminder, fmtAgo } from '../components.jsx';
 import { REMINDERS, SKILL_SUGGESTIONS } from '../content.js';
 
 export default function GiveBack() {
@@ -36,7 +36,7 @@ export default function GiveBack() {
               {n.matching_skills.length > 0 && <span className="tag fit">Fits your skills</span>}
               {n.my_org && <span className="tag current">Your org</span>}
               <h3>{n.title}</h3>
-              <Link to={`/orgs/${n.org_id}`} className="muted small">{n.org_name} · {kindLabel(n.org_kind)}{n.org_city ? ` · ${n.org_city}, ${n.org_state}` : ''}</Link>
+              <Link to={`/orgs/${n.org_id}`} className="muted small">{n.org_name}{n.org_city ? ` · ${n.org_city}, ${n.org_state}` : ''}</Link>
             </div>
             <span className="tag">{n.commitment}</span>
           </div>

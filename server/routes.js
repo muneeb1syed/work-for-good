@@ -331,7 +331,7 @@ api.post('/orgs/:id/verify/:userId', requireAuth, wrap(async (req, res) => {
   res.json({ ok: true });
 }));
 
-// Verified members can set the email domain that auto-verifies new members (e.g. youngmuslims.com).
+// Verified members can set the email domain that auto-verifies new members (e.g. yourorg.org).
 api.put('/orgs/:id/domain', requireAuth, wrap(async (req, res) => {
   const mine = await one('SELECT verified_via FROM memberships WHERE user_id = $1 AND org_id = $2', [req.userId, req.params.id]);
   if (!mine?.verified_via) return res.status(403).json({ error: 'Only verified members can set the email domain' });

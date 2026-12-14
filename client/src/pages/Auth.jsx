@@ -79,7 +79,7 @@ function AuthForm({ mode }) {
         </p>
         <div className="demo-box">
           <strong>Judging or just looking?</strong>
-          <p className="small muted">Walk through signing up as Sara, a YM Hartford volunteer. We fill in her answers as you go, then you land in her private copy of the app. Nothing to sign up for.</p>
+          <p className="small muted">Walk through signing up as Sara, a Hartford Muslim Youth volunteer. We fill in her answers as you go, then you land in her private copy of the app. Nothing to sign up for.</p>
           <button type="button" className="btn gold full" disabled={busy} onClick={demo}>Try the demo</button>
         </div>
       </div>

@@ -39,7 +39,7 @@ export default function Landing() {
           <button className="btn big" onClick={tryDemo} disabled={busy}>{busy ? 'Opening…' : 'Try the demo'}</button>
           <Link to="/signup" className="btn big ghost">Join</Link>
         </div>
-        <p className="muted small">The demo walks you through signing up as Sara, a YM Hartford volunteer, filling in her answers as you go, then opens her account in a network of sample members.</p>
+        <p className="muted small">The demo walks you through signing up as Sara, a Hartford Muslim Youth volunteer, filling in her answers as you go, then opens her account in a network of sample members.</p>
       </section>
 
       <section className="how">

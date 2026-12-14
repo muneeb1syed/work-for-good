@@ -29,20 +29,20 @@ What's in the app:
   month (kickoff + weeks 1–4). It's a one-time program per Ramadan.
 - **Affiliations as badges.** Anyone can browse any organization and declare an affiliation (current or alum);
   it shows right away. It becomes **✓ Verified** when a member whose own affiliation is verified vouches for it,
-  or when you sign in with an email on the organization's domain (e.g. `@youngmuslims.com`). Whoever adds an organization is its
+  or when you sign in with an email on the organization's domain (e.g. `@yourorg.org`). Whoever adds an organization is its
   **Founder** and is verified for it, so a new organization can start verifying right away. No admin approval.
 - **Alumni network per organization**: chapters, national teams, Sunday/weekend schools, MSAs and relief orgs,
   showing who serves now, who served before, and similar organizations elsewhere, plus an invite link.
 - **Give back**: organizations post volunteer roles and projects, and the ones that fit your skills come first.
   Members of the posting organization see who raised a hand and how to reach them.
-- **Streaks, points and badges** (including Accountable and Ramadan Partner).
+- **Streaks and badges** (including Accountable and Ramadan Partner).
 - **Onboarding with Qur'an and hadith reminders**, each with its source, on why serving the community matters.
 - **Sign-in**: we suggest a personal Google account first; LinkedIn or a work Google login can be linked later
   from your profile. Email and password remain as a fallback.
 
 ## For judges
 
-- Open the live app and press **Try the demo**. You get a private copy of "Sara", a YM Hartford volunteer,
+- Open the live app and press **Try the demo**. You get a private copy of "Sara", a Hartford Muslim Youth volunteer,
   with 3 months of chat history and a request from Noor to be her Ramadan accountability partner. Nothing you click (including
   verifying someone) affects anyone else.
 - Shared test account: `demo@workforgood.app` / `ramadan2027`
@@ -84,7 +84,7 @@ The Ramadan program is in `server/ramadan.js`, sign-in and email-domain verifica
 
 Young Muslims 2027 kit: Royal Blue `#234080`, Midnight Blue `#16294F`, Sky Blue `#4A90D9`, Cool Slate `#99ADC8`;
 Boldonse for display headlines and Figtree for text, with organic blobs, rings and arcs as accents (from the
-YM brandbook). The Work for Good mark and wordmark are original; no third-party logo is used.
+brandbook). The Work for Good mark and wordmark are original; no third-party logo is used.
 
 ## Tools used
 

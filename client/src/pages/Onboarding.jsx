@@ -3,8 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
 import { useMe } from '../App.jsx';
 import { Brand } from '../brand.jsx';
-import { ChipPicker, ErrorNote, Reminder, kindLabel } from '../components.jsx';
-import { REMINDERS, SKILL_SUGGESTIONS, INTEREST_SUGGESTIONS, MATCH_STYLES, ORG_KINDS, JOURNEY, MISSED_CHAT_LIMIT } from '../content.js';
+import { ChipPicker, ErrorNote, Reminder } from '../components.jsx';
+import { REMINDERS, SKILL_SUGGESTIONS, INTEREST_SUGGESTIONS, MATCH_STYLES, MISSED_CHAT_LIMIT } from '../content.js';
 
 const STEPS = ['Welcome', 'Your communities', 'About you', 'What you know', 'Coffee chats'];
 const STEP_REMINDER = [REMINDERS[1], REMINDERS[6], REMINDERS[5], REMINDERS[4], REMINDERS[0]];
@@ -15,14 +15,14 @@ const thisYear = new Date().getFullYear();
 const DEMO_SCRIPT = [
   [{ type: 'name', text: 'Sara Malik' }],
   [
-    { org: 'YM Hartford Chapter', status: 'current', role: 'Social media & iftar volunteer', since_year: '2023' },
+    { org: 'Hartford Muslim Youth', status: 'current', role: 'Social media & iftar volunteer', since_year: '2023' },
     { org: 'Masjid An-Noor Weekend School', status: 'alumni', role: '2nd-grade teacher', since_year: '2016', until_year: '2021' },
   ],
   [
-    { type: 'headline', text: 'Marketing coordinator · YM Hartford volunteer' },
+    { type: 'headline', text: 'Marketing coordinator · Hartford Muslim Youth volunteer' },
     { type: 'city', text: 'Hartford, CT' },
     { chip: 'interests', values: ['Ramadan iftars', 'Youth programs', 'Islamic education'] },
-    { type: 'community_work', text: 'Grew up at An-Noor Weekend School and taught the 2nd-grade class in college. Now helps run YM Hartford’s Ramadan iftar series and its social media.' },
+    { type: 'community_work', text: 'Grew up at An-Noor Weekend School and taught the 2nd-grade class in college. Now helps run Hartford Muslim Youth’s Ramadan iftar series and its social media.' },
   ],
   [
     { chip: 'skills', values: ['Social media', 'Event planning', 'Marketing'] },
@@ -162,12 +162,11 @@ export default function Onboarding() {
           <p className="eyebrow">Step {step + 1} of {STEPS.length} · {STEPS[step]}</p>
           {step === 0 && (
             <>
-              <h2>Assalamu alaikum{form.name ? `, ${form.name.split(' ')[0]}` : ''}.</h2>
+              <h2>Assalamu alaikum.</h2>
               <p>
                 Work for Good is for anyone who’s community-minded, whether you serve somewhere already, haven’t started
                 yet, or bring years of professional experience. It starts with something small: a coffee chat with another member, about whatever you’re curious about.
               </p>
-              <Journey />
               <p className="small muted">🌙 Once a year, the people you’ve met help keep you accountable through Ramadan.</p>
               <p>Three minutes of setup, then you get your first coffee-chat match.</p>
               <label>What should people call you?<input className={fx('name')} value={form.name} onChange={(e) => set('name', e.target.value)} /></label>
@@ -177,7 +176,7 @@ export default function Onboarding() {
           {step === 2 && (
             <>
               <h2>Tell people who you are</h2>
-              <label>Headline<input className={fx('headline')} value={form.headline} onChange={(e) => set('headline', e.target.value)} placeholder="e.g. Nurse · YM Brooklyn sisters' halaqa lead" /></label>
+              <label>Headline<input className={fx('headline')} value={form.headline} onChange={(e) => set('headline', e.target.value)} placeholder="e.g. Nurse · Brooklyn Muslim Youth sisters' halaqa lead" /></label>
               <label>City<input className={fx('city')} value={form.city} onChange={(e) => set('city', e.target.value)} placeholder="e.g. Hartford, CT" /></label>
               <label>LinkedIn <span className="muted">(optional)</span>
                 <input value={form.linkedin_url} onChange={(e) => set('linkedin_url', e.target.value)} placeholder="linkedin.com/in/your-name" />
@@ -246,29 +245,12 @@ export default function Onboarding() {
   );
 }
 
-// The path through the app: coffee chat, explore, then give back.
-function Journey() {
-  return (
-    <ol className="journey" aria-label="How Work for Good works">
-      {JOURNEY.map((s, i) => (
-        <li key={s.title} className="journey-step">
-          <span className="journey-icon" aria-hidden="true">{s.icon}</span>
-          <div>
-            <strong>{i + 1}. {s.title}</strong>
-            <p className="small">{s.text}</p>
-          </div>
-        </li>
-      ))}
-    </ol>
-  );
-}
-
 const unique = (xs) => [...new Map(xs.map((x) => [x.toLowerCase(), x])).values()];
 
 function OrgStep({ orgs, value, onChange }) {
   const [search, setSearch] = useState('');
   const [adding, setAdding] = useState(false);
-  const [newOrg, setNewOrg] = useState({ name: '', kind: 'sunday_school', city: '', state: '' });
+  const [newOrg, setNewOrg] = useState({ name: '', city: '', state: '' });
   const results = useMemo(() => {
     const s = search.toLowerCase();
     const chosen = new Set(value.map((m) => m.org_id));
@@ -280,8 +262,8 @@ function OrgStep({ orgs, value, onChange }) {
 
   return (
     <>
-      <h2>Are you part of any Muslim organizations?</h2>
-      <p className="muted">Add a chapter, masjid, Sunday school, MSA or relief group you’re part of now or were part of before. It helps us match you with people who share it.</p>
+      <h2>What organizations are you a part of?</h2>
+      <p className="muted">Add any group you’re part of now or were part of before: a masjid, a school, a nonprofit, a student group or anything else. It helps us match you with people who share it.</p>
       {value.length === 0 && <p className="notice small">Not involved anywhere yet? That’s fine, and it’s who Work for Good is for. Press <strong>Skip for now</strong>.</p>}
       {value.map((m, i) => (
         <div key={i} className="membership-edit">
@@ -302,12 +284,12 @@ function OrgStep({ orgs, value, onChange }) {
       ))}
       {value.length < 4 && (
         <div className="org-search">
-          <input placeholder="Search chapters, Sunday schools, MSAs…" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <input placeholder="Search organizations…" value={search} onChange={(e) => setSearch(e.target.value)} />
           <div className="org-results">
             {results.map((o) => (
               <button type="button" key={o.id} className="org-result" onClick={() => { add({ org_id: o.id, org_name: o.name }); setSearch(''); }}>
                 <strong>{o.name}</strong>
-                <span className="muted small">{kindLabel(o.kind)}{o.city ? ` · ${o.city}, ${o.state}` : ''} · {o.current_count + o.alumni_count} people</span>
+                <span className="muted small">{o.city ? `${o.city}, ${o.state} · ` : ''}{o.current_count + o.alumni_count} people</span>
               </button>
             ))}
           </div>
@@ -317,14 +299,11 @@ function OrgStep({ orgs, value, onChange }) {
             <div className="membership-edit">
               <input placeholder="Organization name" value={newOrg.name} onChange={(e) => setNewOrg({ ...newOrg, name: e.target.value })} />
               <div className="row wrap">
-                <select value={newOrg.kind} onChange={(e) => setNewOrg({ ...newOrg, kind: e.target.value })}>
-                  {Object.entries(ORG_KINDS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-                </select>
                 <input placeholder="City" value={newOrg.city} onChange={(e) => setNewOrg({ ...newOrg, city: e.target.value })} />
                 <input className="year" placeholder="State" value={newOrg.state} onChange={(e) => setNewOrg({ ...newOrg, state: e.target.value })} />
               </div>
               <button type="button" className="btn ghost" disabled={!newOrg.name.trim()}
-                onClick={() => { add({ new_org: newOrg, org_name: newOrg.name }); setAdding(false); setNewOrg({ name: '', kind: 'sunday_school', city: '', state: '' }); }}>
+                onClick={() => { add({ new_org: newOrg, org_name: newOrg.name }); setAdding(false); setNewOrg({ name: '', city: '', state: '' }); }}>
                 Add organization
               </button>
             </div>

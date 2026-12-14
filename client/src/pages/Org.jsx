@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api } from '../api.js';
 import { useMe } from '../App.jsx';
-import { Chips, ErrorNote, Loading, PersonCard, VerifiedMark, kindLabel } from '../components.jsx';
+import { Chips, ErrorNote, Loading, PersonCard, VerifiedMark } from '../components.jsx';
 
 export default function Org() {
   const { id } = useParams();
@@ -40,7 +40,7 @@ export default function Org() {
   return (
     <div>
       <div className="card org-hero">
-        <p className="eyebrow">{org.network ? `${org.network} · ` : ''}{kindLabel(org.kind)}{org.city ? ` · ${org.city}, ${org.state}` : ''}</p>
+        <p className="eyebrow">{org.city ? `${org.city}, ${org.state}` : 'Nationwide'}</p>
         <h1>{org.name}</h1>
         <p>{org.blurb}</p>
         <div className="row">
@@ -115,7 +115,7 @@ export default function Org() {
 
       {d.similar.length > 0 && (
         <section>
-          <h3 className="section-title">Similar organizations in the network</h3>
+          <h3 className="section-title">Other organizations in the network</h3>
           <div className="row wrap">
             {d.similar.map((o) => <Link key={o.id} to={`/orgs/${o.id}`} className="chip">{o.name}{o.city ? ` · ${o.city}` : ''}</Link>)}
           </div>

@@ -56,7 +56,7 @@ function SignInMethods({ onVerified }) {
       ) : (
         <p className="muted small">Google and LinkedIn sign-in turn on once this server has their app keys (see the README).</p>
       )}
-      <p className="muted small">Sign in with a work or organization email (for example @youngmuslims.com) and your matching affiliations are verified automatically.</p>
+      <p className="muted small">Sign in with a work or organization email (for example @yourorg.org) and your matching affiliations are verified automatically.</p>
       {note && <p className="small ok">{note}</p>}
       <ErrorNote error={error} />
     </div>

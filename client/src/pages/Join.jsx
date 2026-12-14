@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api.js';
 import { useMe } from '../App.jsx';
 import { Brand } from '../brand.jsx';
-import { ErrorNote, Loading, kindLabel } from '../components.jsx';
+import { ErrorNote, Loading } from '../components.jsx';
 
 export const INVITE_KEY = 'wfg_invite';
 
@@ -37,7 +37,7 @@ export default function Join() {
       <div className="card auth-card">
         <p className="eyebrow">You’re invited</p>
         <h2>Join the {org.name} network</h2>
-        <p className="muted">{org.network ? `${org.network} · ` : ''}{kindLabel(org.kind)}{org.city ? ` · ${org.city}, ${org.state}` : ''}</p>
+        <p className="muted">{org.city ? `${org.city}, ${org.state}` : 'Nationwide'}</p>
         <p>Meet the people who serve here now, the alumni who came before you, and people doing the same work in other cities, one coffee chat at a time.</p>
         <div className="seg small">
           <button className={status === 'current' ? 'on' : ''} onClick={() => setStatus('current')}>I serve here now</button>

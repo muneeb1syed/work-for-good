@@ -1,4 +1,4 @@
-// Gamification: streaks, points and badges, all derived from
+// Gamification: streaks and badges, all derived from
 // completed coffee chats so there's no extra state to keep in sync.
 import { q } from './db.js';
 import { periodKey } from './matching.js';
@@ -69,6 +69,6 @@ export async function statsFor(user) {
     streak,
     cadence,
     badges,
-    points: total * 10 + reflections[0].n * 5 + gave[0].n * 5 + streak * 5 + (ram.mentee + ram.mentor) * 15,
+
   };
 }

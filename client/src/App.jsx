@@ -89,7 +89,7 @@ function Shell({ children }) {
       </header>
       {me.is_demo && (
         <div className="demo-banner">
-          You’re exploring the demo account (Sara, a YM Hartford volunteer). Everyone else here is sample data.
+          You’re exploring the demo account (Sara, a Hartford Muslim Youth volunteer). Everyone else here is sample data.
         </div>
       )}
       <main className="page">{children}</main>

@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api.js';
-import { Chips, ErrorNote, Loading, PersonCard, kindLabel } from '../components.jsx';
-import { ORG_KINDS } from '../content.js';
+import { Chips, ErrorNote, Loading, PersonCard } from '../components.jsx';
 
 export default function Network() {
-  const [filters, setFilters] = useState({ q: '', kind: '', status: '', org: '' });
+  const [filters, setFilters] = useState({ q: '', status: '', org: '' });
   const [people, setPeople] = useState(null);
   const [orgs, setOrgs] = useState([]);
   const [tab, setTab] = useState('people');
@@ -21,7 +20,7 @@ export default function Network() {
   }, [filters]);
   const set = (k) => (e) => setFilters({ ...filters, [k]: e.target.value });
 
-  const groups = Object.entries(ORG_KINDS).map(([k, label]) => [label, orgs.filter((o) => o.kind === k)]).filter(([, os]) => os.length);
+  const groups = orgs.length ? [['All organizations', [...orgs].sort((a, b) => a.name.localeCompare(b.name))]] : [];
 
   return (
     <div>
@@ -37,10 +36,6 @@ export default function Network() {
         <>
           <div className="filters">
             <input placeholder="Search names, skills, experience…" value={filters.q} onChange={set('q')} />
-            <select value={filters.kind} onChange={set('kind')}>
-              <option value="">Any kind of service</option>
-              {Object.entries(ORG_KINDS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-            </select>
             <select value={filters.org} onChange={set('org')}>
               <option value="">Any organization</option>
               {orgs.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
@@ -74,7 +69,7 @@ export default function Network() {
             {os.map((o) => (
               <Link key={o.id} to={`/orgs/${o.id}`} className="card org-card">
                 <strong>{o.name}</strong>
-                <span className="muted small">{o.network ? `${o.network} · ` : ''}{kindLabel(o.kind)}{o.city ? ` · ${o.city}, ${o.state}` : ''}</span>
+                <span className="muted small">{o.city ? `${o.city}, ${o.state}` : 'Nationwide'}</span>
                 <p className="small">{o.blurb}</p>
                 <span className="small"><strong>{o.current_count}</strong> current · <strong>{o.alumni_count}</strong> alumni</span>
               </Link>
