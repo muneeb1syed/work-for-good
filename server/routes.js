@@ -137,6 +137,8 @@ api.post('/auth/demo', wrap(async (req, res) => {
   await q(`DELETE FROM users WHERE is_demo = true AND email LIKE 'demo+%' AND created_at < now() - interval '3 days'`);
   const lockedHash = await bcrypt.hash(crypto.randomBytes(16).toString('hex'), 6);
   const u = await createDemoUser(`demo+${crypto.randomBytes(6).toString('hex')}@workforgood.app`, lockedHash);
+  // Guided demo: start Sara at onboarding, which then fills in her answers on screen.
+  if (req.body?.guided) await q('UPDATE users SET onboarded = false WHERE id = $1', [u.id]);
   await startSession(res, u.id);
   res.json({ ok: true });
 }));

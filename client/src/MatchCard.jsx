@@ -68,11 +68,11 @@ export default function MatchCard({ match, onChange, featured }) {
         </>
       )}
 
-      {match.contact && match.status !== 'done' && (
+      {match.contact?.email && match.status !== 'done' && (
         <div className="contact-row small">
           {match.contact.email
             ? <>✉️ Reach {p.name.split(' ')[0]} at <a href={`mailto:${match.contact.email}?subject=${encodeURIComponent('Our Work for Good coffee chat')}`}>{match.contact.email}</a> to pick a time.</>
-            : <span className="muted">✉️ {p.name.split(' ')[0]} is a sample member, so there’s no real inbox. With a real match you’d see their email here.</span>}
+            : null}
         </div>
       )}
       {match.cant_make_it && match.status !== 'done' && (

@@ -1,13 +1,13 @@
 # Work for Good
 
-Monthly coffee chats that connect service-minded Muslims across the country, with a one-time Ramadan
+Monthly coffee chats that connect community-minded Muslims across the country, with a one-time Ramadan
 accountability partner once a year.
 Built during the BuildGood Ramadan Buildathon 2026 (7–13 Dec), Social Good track.
 
 Lots of Muslims want to serve their community, but the usual way in is a big commitment to one organization,
 so many never start and others drift away.
 
-Work for Good connects Islamic workers across the country through small coffee chats. Every month, you're
+Work for Good connects motivated Muslims across the country through small coffee chats. Every month, you're
 matched with someone who shares your passion for conversation and community work.
 
 Talk about whatever you like: career advice, travel recommendations, politics or the weather. The topic matters

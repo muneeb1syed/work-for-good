@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
 import { useMe } from '../App.jsx';
@@ -10,6 +10,83 @@ const STEPS = ['Welcome', 'Your communities', 'About you', 'What you know', 'Cof
 const STEP_REMINDER = [REMINDERS[1], REMINDERS[6], REMINDERS[5], REMINDERS[4], REMINDERS[0]];
 const thisYear = new Date().getFullYear();
 
+// Guided demo: Sara's answers, typed in on screen one step at a time so judges
+// can see the form being filled. Steps run once; Continue stays with the judge.
+const DEMO_SCRIPT = [
+  [{ type: 'name', text: 'Sara Malik' }],
+  [
+    { org: 'YM Hartford Chapter', status: 'current', role: 'Social media & iftar volunteer', since_year: '2023' },
+    { org: 'Masjid An-Noor Weekend School', status: 'alumni', role: '2nd-grade teacher', since_year: '2016', until_year: '2021' },
+  ],
+  [
+    { type: 'headline', text: 'Marketing coordinator · YM Hartford volunteer' },
+    { type: 'city', text: 'Hartford, CT' },
+    { chip: 'interests', values: ['Ramadan iftars', 'Youth programs', 'Islamic education'] },
+    { type: 'community_work', text: 'Grew up at An-Noor Weekend School and taught the 2nd-grade class in college. Now helps run YM Hartford’s Ramadan iftar series and its social media.' },
+  ],
+  [
+    { chip: 'skills', values: ['Social media', 'Event planning', 'Marketing'] },
+    { chip: 'can_mentor', values: ['Social media', 'Marketing'] },
+    { chip: 'wants_to_learn', values: ['Fundraising', 'Curriculum design', 'Leadership'] },
+  ],
+  [{ style: 'balanced' }],
+];
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function useDemoFill({ active, step, orgs, set, setForm }) {
+  const [filling, setFilling] = useState(null); // field being filled right now
+  const [running, setRunning] = useState(false);
+  const done = useRef(new Set());
+  useEffect(() => {
+    if (!active || done.current.has(step)) return;
+    if (step === 1 && !orgs.length) return; // wait for the org list
+    let cancelled = false;
+    (async () => {
+      setRunning(true);
+      await wait(500);
+      for (const a of DEMO_SCRIPT[step] || []) {
+        if (cancelled) return;
+        if (a.type) {
+          setFilling(a.type);
+          for (let i = 1; i <= a.text.length; i++) {
+            if (cancelled) return;
+            set(a.type, a.text.slice(0, i));
+            await wait(a.text.length > 60 ? 12 : 35);
+          }
+        } else if (a.chip) {
+          setFilling(a.chip);
+          for (const v of a.values) {
+            if (cancelled) return;
+            setForm((f) => (f[a.chip].includes(v) ? f : { ...f, [a.chip]: [...f[a.chip], v] }));
+            await wait(350);
+          }
+        } else if (a.org) {
+          const o = orgs.find((x) => x.name === a.org);
+          if (!o) continue;
+          setFilling('memberships');
+          setForm((f) => (f.memberships.some((m) => m.org_id === o.id) ? f : { ...f, memberships: [...f.memberships, { org_id: o.id, org_name: o.name, status: a.status, role: '', since_year: a.since_year, until_year: a.until_year || '' }] }));
+          await wait(300);
+          const idx = DEMO_SCRIPT[1].indexOf(a);
+          for (let i = 1; i <= a.role.length; i++) {
+            if (cancelled) return;
+            setForm((f) => ({ ...f, memberships: f.memberships.map((m, j) => (j === idx ? { ...m, role: a.role.slice(0, i) } : m)) }));
+            await wait(30);
+          }
+        } else if (a.style) {
+          setFilling('match_style');
+          set('match_style', a.style);
+        }
+        await wait(300);
+      }
+      done.current.add(step);
+      setFilling(null);
+      setRunning(false);
+    })();
+    return () => { cancelled = true; setFilling(null); setRunning(false); };
+  }, [active, step, orgs]); // eslint-disable-line react-hooks/exhaustive-deps
+  return { filling, running };
+}
+
 export default function Onboarding() {
   const { me, refresh } = useMe();
   const nav = useNavigate();
@@ -17,19 +94,22 @@ export default function Onboarding() {
   const [orgs, setOrgs] = useState([]);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [guided] = useState(() => sessionStorage.getItem('wfg_guided_demo') === '1');
+  const blank = (v) => (guided ? '' : v || '');
   const [form, setForm] = useState({
-    name: me.name || '',
-    headline: me.headline || '',
-    city: me.city || '',
-    linkedin_url: me.linkedin_url || '',
-    community_work: me.community_work || '',
-    skills: me.skills || [],
-    can_mentor: me.can_mentor || [],
-    wants_to_learn: me.wants_to_learn || [],
-    interests: me.interests || [],
+    name: blank(me.name),
+    headline: blank(me.headline),
+    city: blank(me.city),
+    linkedin_url: blank(me.linkedin_url),
+    community_work: blank(me.community_work),
+    skills: guided ? [] : me.skills || [],
+    can_mentor: guided ? [] : me.can_mentor || [],
+    wants_to_learn: guided ? [] : me.wants_to_learn || [],
+    interests: guided ? [] : me.interests || [],
     cadence: 'monthly',
-    match_style: me.match_style || 'balanced',
+    match_style: guided ? '' : me.match_style || 'balanced',
     memberships: (() => {
+      if (guided) return [];
       // Arrived from an organization's invite link? Start with that org.
       try {
         const inv = JSON.parse(localStorage.getItem('wfg_invite') || 'null');
@@ -41,6 +121,8 @@ export default function Onboarding() {
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
 
   useEffect(() => { api('/orgs').then(setOrgs).catch(setError); }, []);
+  const { filling, running } = useDemoFill({ active: guided, step, orgs, set, setForm });
+  const fx = (k) => (filling === k ? 'demo-filling' : undefined);
 
   const canNext = [
     form.name.trim().length > 1,
@@ -53,8 +135,10 @@ export default function Onboarding() {
   const finish = async () => {
     setBusy(true); setError(null);
     try {
-      await api('/me/onboard', { method: 'POST', body: form });
+      // The demo account already has Sara's organizations, so don't add them twice.
+      await api('/me/onboard', { method: 'POST', body: guided ? { ...form, match_style: form.match_style || 'balanced', memberships: [] } : form });
       localStorage.removeItem('wfg_invite');
+      sessionStorage.removeItem('wfg_guided_demo');
       await refresh();
       nav('/home?welcome=1');
     } catch (e) { setError(e); setBusy(false); }
@@ -70,34 +154,39 @@ export default function Onboarding() {
       </div>
       <div className="onboard-grid">
         <section className="card onboard-card">
+          {guided && (
+            <div className="demo-banner small">
+              <strong>Demo:</strong> we’re filling in Sara’s answers for you{running ? <span className="demo-dots"> typing…</span> : '.'} This is what a new member sees when they sign up. Press <strong>Continue</strong> when you’re ready.
+            </div>
+          )}
           <p className="eyebrow">Step {step + 1} of {STEPS.length} · {STEPS[step]}</p>
           {step === 0 && (
             <>
               <h2>Assalamu alaikum{form.name ? `, ${form.name.split(' ')[0]}` : ''}.</h2>
               <p>
-                Work for Good is for anyone who’s service-minded, whether you serve somewhere already or haven’t started
-                yet. It starts with something small: a coffee chat with another member, about whatever you’re curious about.
+                Work for Good is for anyone who’s community-minded, whether you serve somewhere already, haven’t started
+                yet, or bring years of professional experience. It starts with something small: a coffee chat with another member, about whatever you’re curious about.
               </p>
               <Journey />
               <p className="small muted">🌙 Once a year, the people you’ve met help keep you accountable through Ramadan.</p>
               <p>Three minutes of setup, then you get your first coffee-chat match.</p>
-              <label>What should people call you?<input value={form.name} onChange={(e) => set('name', e.target.value)} /></label>
+              <label>What should people call you?<input className={fx('name')} value={form.name} onChange={(e) => set('name', e.target.value)} /></label>
             </>
           )}
-          {step === 1 && <OrgStep orgs={orgs} value={form.memberships} onChange={(v) => set('memberships', v)} />}
+          {step === 1 && <div className={fx('memberships')}><OrgStep orgs={orgs} value={form.memberships} onChange={(v) => set('memberships', v)} /></div>}
           {step === 2 && (
             <>
               <h2>Tell people who you are</h2>
-              <label>Headline<input value={form.headline} onChange={(e) => set('headline', e.target.value)} placeholder="e.g. Nurse · YM Brooklyn sisters' halaqa lead" /></label>
-              <label>City<input value={form.city} onChange={(e) => set('city', e.target.value)} placeholder="e.g. Hartford, CT" /></label>
+              <label>Headline<input className={fx('headline')} value={form.headline} onChange={(e) => set('headline', e.target.value)} placeholder="e.g. Nurse · YM Brooklyn sisters' halaqa lead" /></label>
+              <label>City<input className={fx('city')} value={form.city} onChange={(e) => set('city', e.target.value)} placeholder="e.g. Hartford, CT" /></label>
               <label>LinkedIn <span className="muted">(optional)</span>
                 <input value={form.linkedin_url} onChange={(e) => set('linkedin_url', e.target.value)} placeholder="linkedin.com/in/your-name" />
               </label>
               <h4>What would you like to talk about?</h4>
               <p className="muted small">Pick a few. Your matches see these, so they know where to start.</p>
-              <ChipPicker value={form.interests} onChange={(v) => set('interests', v)} suggestions={INTEREST_SUGGESTIONS} />
+              <div className={fx('interests')}><ChipPicker value={form.interests} onChange={(v) => set('interests', v)} suggestions={INTEREST_SUGGESTIONS} /></div>
               <label>Anything you’ve done in the community? <span className="muted">(optional)</span>
-                <textarea rows={3} value={form.community_work} onChange={(e) => set('community_work', e.target.value)}
+                <textarea className={fx('community_work')} rows={3} value={form.community_work} onChange={(e) => set('community_work', e.target.value)}
                   placeholder="e.g. Helped at our masjid’s Ramadan iftars, or nothing yet. That’s fine too." />
               </label>
             </>
@@ -107,11 +196,11 @@ export default function Onboarding() {
               <h2>What you know, and what you’re curious about</h2>
               <p className="muted small">Everyone has something to learn and something to share. Add at least one.</p>
               <h4>Your skills</h4>
-              <ChipPicker value={form.skills} onChange={(v) => set('skills', v)} suggestions={SKILL_SUGGESTIONS.slice(0, 16)} />
+              <div className={fx('skills')}><ChipPicker value={form.skills} onChange={(v) => set('skills', v)} suggestions={SKILL_SUGGESTIONS.slice(0, 16)} /></div>
               <h4>I’m happy to talk about…</h4>
-              <ChipPicker value={form.can_mentor} onChange={(v) => set('can_mentor', v)} suggestions={unique([...form.skills, ...SKILL_SUGGESTIONS.slice(0, 8)])} />
+              <div className={fx('can_mentor')}><ChipPicker value={form.can_mentor} onChange={(v) => set('can_mentor', v)} suggestions={unique([...form.skills, ...SKILL_SUGGESTIONS.slice(0, 8)])} /></div>
               <h4>I’m curious about…</h4>
-              <ChipPicker value={form.wants_to_learn} onChange={(v) => set('wants_to_learn', v)} suggestions={unique(['Leadership', 'Fundraising', 'Public speaking', 'Career growth', ...SKILL_SUGGESTIONS.slice(0, 10)])} />
+              <div className={fx('wants_to_learn')}><ChipPicker value={form.wants_to_learn} onChange={(v) => set('wants_to_learn', v)} suggestions={unique(['Leadership', 'Fundraising', 'Public speaking', 'Career growth', ...SKILL_SUGGESTIONS.slice(0, 10)])} /></div>
             </>
           )}
           {step === 4 && (
@@ -119,7 +208,7 @@ export default function Onboarding() {
               <h2>How should we match you?</h2>
               <p>You’ll get one coffee-chat match a month. It’s the same match for both of you, so you each know who you’re meeting.</p>
               <h4>Who would you like to meet?</h4>
-              <div className="style-grid">
+              <div className={`style-grid ${fx('match_style') || ''}`}>
                 {MATCH_STYLES.map((s) => (
                   <button type="button" key={s.id} className={`style-opt ${form.match_style === s.id ? 'on' : ''}`} onClick={() => set('match_style', s.id)}>
                     <strong>{s.label}</strong><span>{s.desc}</span>

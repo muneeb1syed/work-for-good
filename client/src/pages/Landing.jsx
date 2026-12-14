@@ -12,9 +12,10 @@ export default function Landing() {
   const [busy, setBusy] = useState(false);
   const tryDemo = async () => {
     setBusy(true);
-    await api('/auth/demo', { method: 'POST' });
+    sessionStorage.setItem('wfg_guided_demo', '1');
+    await api('/auth/demo', { method: 'POST', body: { guided: true } });
     await refresh();
-    nav('/home');
+    nav('/welcome');
   };
   return (
     <div className="landing">
@@ -28,16 +29,17 @@ export default function Landing() {
 
       <section className="hero">
         <ShapeCluster className="hero-shapes" />
-        <p className="eyebrow">For anyone who’s service-minded</p>
+        <p className="eyebrow">For anyone who’s community-minded</p>
         <h1>Serving starts with a coffee.<br /><em>One conversation a month.</em></h1>
         <p className="lead">Lots of Muslims want to serve their community, but the usual way in is a big commitment to one organization, so many never start and others drift away.</p>
-        <p>Work for Good connects Islamic workers across the country through small coffee chats. Every month, you’re matched with someone who shares your passion for conversation and community work.</p>
+        <p>Work for Good connects motivated Muslims across the country through small coffee chats. Every month, you’re matched with someone who shares your passion for conversation and community work.</p>
+        <p>That includes students and first-time volunteers, and it includes professionals who are accomplished in their fields. Your career and experience are exactly what someone else hopes to hear about, and a coffee chat is an easy way to give back without a big commitment.</p>
         <p>Talk about whatever you like: career advice, travel recommendations, politics or the weather. The topic matters less than the connection. When you spend time around people who are already doing the work, you start to feel part of something bigger, and that feeling is what moves people to work for good.</p>
         <div className="row">
           <button className="btn big" onClick={tryDemo} disabled={busy}>{busy ? 'Opening…' : 'Try the demo'}</button>
           <Link to="/signup" className="btn big ghost">Join</Link>
         </div>
-        <p className="muted small">The demo signs you in as Sara, a YM Hartford volunteer, in a network of sample members.</p>
+        <p className="muted small">The demo walks you through signing up as Sara, a YM Hartford volunteer, filling in her answers as you go, then opens her account in a network of sample members.</p>
       </section>
 
       <section className="how">

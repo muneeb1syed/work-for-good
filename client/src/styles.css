@@ -475,3 +475,9 @@ h1, h2 { overflow-wrap: anywhere; }
 .helpers { margin-top: 0.7rem; padding-top: 0.6rem; border-top: 1px dashed var(--line); }
 .helpers h5 { margin: 0 0 0.3rem; }
 .helper { margin: 0.2rem 0; }
+
+/* Guided demo: Sara's answers being filled in on screen */
+.demo-banner { background: #e8f6f1; border: 1px solid #2e9e7d; color: #16294F; border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; }
+.demo-dots { color: #2e9e7d; font-weight: 600; animation: demo-blink 1s steps(2) infinite; }
+.demo-filling { outline: 2px solid #4A90D9; outline-offset: 3px; border-radius: 8px; box-shadow: 0 0 0 6px rgba(74, 144, 217, 0.15); transition: box-shadow 0.2s; }
+@keyframes demo-blink { 50% { opacity: 0.35; } }

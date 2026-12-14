@@ -3,7 +3,7 @@
 // qualified person before launch.
 export const REMINDERS = [
   {
-    text: 'The most beloved of people to Allah are those most beneficial to people… and that I walk with a brother in need is more beloved to me than doing i‘tikāf in this masjid for a month.',
+    text: 'The most beloved of people to Allah are those most beneficial to people.',
     source: 'al-Ṭabarānī; graded ḥasan by al-Albānī (Ṣaḥīḥ al-Jāmi‘ 176)',
   },
   {
@@ -62,7 +62,7 @@ export const FAQ = [
   },
   {
     q: 'Do I need to volunteer somewhere already?',
-    a: 'No. Work for Good is for anyone who’s service-minded, including people who haven’t found their place yet. A coffee chat is the easiest way to start.',
+    a: 'No. Work for Good is for anyone who’s community-minded: people who haven’t found their place yet, people already serving, and accomplished professionals whose experience others would love to learn from. A coffee chat is the easiest way to start.',
   },
   {
     q: 'What do we talk about?',
