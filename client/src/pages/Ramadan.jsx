@@ -34,7 +34,7 @@ export default function Ramadan() {
 
   if (error && !data) return <ErrorNote error={error} />;
   if (!data) return <Loading />;
-  const { mine, mentoring, current_week } = data;
+  const { mine, current_week } = data;
   const daysLeft = Math.ceil((new Date(data.starts_at).getTime() - Date.now()) / DAY);
   const over = current_week > data.weeks;
 
@@ -43,7 +43,7 @@ export default function Ramadan() {
       <p className="eyebrow">Ramadan {data.year} · one-time program</p>
       <h1>Your Ramadan accountability partner</h1>
       <p className="lede">
-        Pick <strong>one</strong> partner for the month. Set up to three goals together, then check in once a week
+        Pick <strong>one</strong> partner for the month. It’s just the two of you: they’re your partner and you’re theirs. Set up to three goals together, then check in once a week
         so someone is cheering you on and keeping you honest. When Ramadan ends, so does the program.
       </p>
       <div className="ramadan-when muted small">
@@ -52,15 +52,7 @@ export default function Ramadan() {
         {over && <>Ramadan {data.year} has ended. May Allah accept it from you.</>}
       </div>
 
-      {mentoring.length > 0 && (
-        <section>
-          <h3 className="section-title">People who asked you to be their partner</h3>
-          {mentoring.map((m) => <MentorSide key={m.id} m={m} data={data} onChange={load} />)}
-        </section>
-      )}
-
       <section>
-        {mentoring.length > 0 && <h3 className="section-title">Your own partner</h3>}
         {!mine && !over && data.chats_done < data.unlock_after && (
           <div className="card empty">
             <h3>🔒 Unlocks after {data.unlock_after} coffee chats</h3>
@@ -172,9 +164,9 @@ function Setup({ data, onDone }) {
       </div>
 
       <h3><span className="step-num">2</span> Your accountability partner</h3>
-      <p className="muted small">You get one partner for the month. We suggest the best fit: someone you’ve already had coffee with, who knows about what you’re curious about.</p>
+      <p className="muted small">Choose one person for the month. These are your best fits, starting with people you’ve already had coffee with and who know about what you’re curious about.</p>
       <div className="mentor-options">
-        {data.suggestions.slice(0, 1).map((s) => (
+        {data.suggestions.slice(0, 4).map((s) => (
           <label key={s.id} className={`mentor-option ${pick?.id === s.id ? 'picked' : ''}`}>
             <input type="radio" name="mentor" checked={pick?.id === s.id} onChange={() => setPick(s)} />
             <Avatar name={s.name} size={44} />

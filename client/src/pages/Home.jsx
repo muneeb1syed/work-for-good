@@ -186,9 +186,6 @@ function RamadanMentorCard({ ramadan }) {
           <Link to="/ramadan" className="btn ghost small full">{current_week === 0 ? 'Log your kickoff' : `Week ${Math.min(current_week, 4)} check-in`} →</Link>
         </>
       )}
-      {asks.length > 0 && (
-        <p className="small ask-note">🤝 {asks.map((a) => first(a.mentee_name)).join(', ')} asked you to be their Ramadan accountability partner. <Link to="/ramadan">Answer</Link></p>
-      )}
     </div>
   );
 }

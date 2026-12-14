@@ -82,11 +82,11 @@ export const RAMADAN_FAQ = [
   },
   {
     q: 'Who can be my partner?',
-    a: 'Anyone in the network who says yes. People you’ve already had coffee with come first.',
+    a: 'Anyone in the network who says yes and doesn’t already have a partner. People you’ve already had coffee with come first.',
   },
   {
-    q: 'Can I be someone’s partner and have my own?',
-    a: 'Yes. You pick one partner for yourself, and you can say yes to people who ask you.',
+    q: 'Can I have more than one partner?',
+    a: 'No. Ramadan is about one other person: you pick one partner, and you’re each other’s partner for the whole month. You check in on their goals and they check in on yours.',
   },
   {
     q: 'What happens after Ramadan?',
